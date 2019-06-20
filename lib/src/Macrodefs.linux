@@ -1,0 +1,17 @@
+#
+# macro definitions for the CC ANSI-C Compiler with SUN/OS
+#
+# Vicki Laidler 2002
+#
+MACHINE= linux
+CC    = g++			   # the C compiler - was CC/g++
+COPTS = $(INCDIR)               # Need the fitsio.h include 
+#-xsb # took off -Wall; options for the C compiler - was xsb
+CD    = cd
+CP    = cp
+RM    = rm -f
+DIRCC = fitter_src
+DIRC  = c_srcs
+
+LIBDIR = -L /path/to/cfitsio/lib # insert here path to cfitsio/lib dir
+INCDIR = -I ../include -I /path/to/cfitsio/include # insert here path to cfitsio/include dir

@@ -1,0 +1,115 @@
+*****************************************************************
+
+TPHOT version 2.0
+
+*****************************************************************
+
+To run TPHOT you need:
+- Python (2.7 or later), and its modules numpy, scipy, astropy, matplotlib
+  (get them using:
+  $ sudo apt-get install python-numpy
+  $ sudo pip install astropy
+  and similar commands)
+- CFITSIO library
+  (download the tarball from website 
+  	    http://heasarc.nasa.gov/fitsio/fitsio.html
+  and follow instructions)
+- FFTW3 library
+  (download the tarball from website 
+  	    http://www.fftw.org/download.html
+  and follow instructions).
+
+Go to your chosen directory 
+$  cd /your/path/
+
+move the TPHOT tarball there and unzip it with
+$ tar -xvf TPHOTv2.0.tar.gz 
+
+The lib directory contains the Python library and the subdir
+src, in which C and C++ source codes are found.
+
+To install TPHOT,
+
+$ cd /your/path/tphot/lib/src
+
+and edit the Macrodefs file you need, indicating the
+paths for the CFITSIO library (e.g., use
+$ locate lcfitsio.so ). 
+Then, edit the first line in 
+/your/path/tphot/lib/src/c_src/Makefile and in
+/your/path/tphot/lib/src/fitter_src/Makefile
+including the Macrodef.*OS* you are using.
+
+Also, edit your ~/.envrc including /your/path/tphot/bin 
+in $PATH (you might also need to update the LD_LIBRARY_PATH
+variable including the path to the CFITSIO library).
+Then 
+
+$ cd /your/path/tphot/
+
+Change permissions if needed,
+
+$ chmod +x install.py clean.py
+
+and
+
+$ ./install.py
+
+(executables are copied in the lib/ and bin/ directories).
+You might need to be super-user depending on your configurations.
+
+To run TPHOT make sure the .envrc file contains something like:
+
+export LD_LIBRARY_PATH=~/cfitsio/lib:$LD_LIBRARY_PATH
+export FFTW_PATH=/usr/local/lib
+export PYTHONPATH=/usr/local
+export PATH=$PATH:/your/path/tphot/bin
+
+After having rehashed your shell,
+cd to the directory where data files are, copy there and
+edit the parameterfiles as you prefer, and type e.g.:
+
+$ tphot taskparfile1.param 
+
+or
+
+$ tphot taskparfile1.param > out_pass1.log &
+
+or, if you wish to run both passes in sequence,
+
+$ tphot taskparfile1.param ; tphot taskparfile2.param
+
+NOTE: the parameterfiles contain an explanatory guide to edit them.
+
+*IMPORTANT*: in the present version, TPHOT only works on images
+with the same pixel scale and orientation. Thus, images
+might have to be properl prepared before running TPHOT
+(e.g., using Swarp by E. Bertin, or similar software).
+
+***
+
+To clean everything up,
+
+$ ./clean.py
+
+Note however that there is no need to remove files before launching
+a new run; TPHOT will automatically overwrite old files.
+
+There is one more shell script, /your/path/tphot/clean_run.sh,
+which can be copied in the working directories and run
+whenever one needs to start a run from scratch,
+eliminating all previous outputs (so use with caution!).
+
+***
+
+The tarball includes a directory test. After installing
+tphot, move to the directory and simply type
+
+$ tphot test.param
+
+In a few seconds the test should end and the results should be
+compared with the one stored in the output_check subdirectory.
+
+
+
+

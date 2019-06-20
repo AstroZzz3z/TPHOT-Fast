@@ -1,0 +1,13 @@
+#  1   CellID 
+#  2   Nobj        Num objects in cell 
+#  3   NX          XDim of cell 
+#  4   NY          YDim of cell 
+#  5   LX          X pos of lower left corner of cell 
+#  6   LY          Y pos of lower left corner of cell 
+#  7   lx0         X pos of original (ungrown) llc 
+#  8   ly0         Y pos of original (ungrown) llc 
+#  9   Background  Background value for this cell 
+# 10   BGErr       Error in background value 
+# 11   DoF         Degrees of freedom for this cell 
+# 12   new_npix    Npix used in fit (after cellmask applied) 
+   1  24    301    201      0      0      0      0        -24       0

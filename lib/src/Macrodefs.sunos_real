@@ -1,0 +1,16 @@
+#
+# macro definitions for the GCC ANSI-C Compiler with SUN/OS
+#
+# Casey Papovich 1999
+#
+MACHINE= sunos
+CC    = CC				# the C compiler - was CC/g++
+COPTS = -DSUN_OS -g -xsb $(INCDIR)               #Need the fitsio.h include 			# options for the C compiler - was xsb
+CD    = cd
+CP    = cp
+RM    = rm -f
+DIRCC = fitter_src
+DIRC  = c_srcs
+
+LIBDIR = -L /path/to/cfitsio/lib # insert here path to cfitsio/lib dir
+INCDIR = -I ../include - I /path/to/cfitsio/include # insert here path to cfitsio/include dir

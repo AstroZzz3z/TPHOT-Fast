@@ -1,0 +1,19 @@
+ME: 1
+Reading parameter file: tpipe_tphot.param
+Using LU method
+Reading objects catalog: templates/_templates.cat_FluxSorted
+Reading templates list: templates/_templates.cat_FluxSorted
+Nsources: 24
+Single cell fitting: X, Y = 300, 200
+Found 0 blended priors
+Reading error map ...
+     Using RMS map exactly as provided
+No flag image used; setting max_flag = 0 
+Doing the fit. Please wait...
+nc, nr, xxx, yyy, xrange, yrange: 1, 1, 1, 1, 300, 200
+facZP 1
+CPU xmin, ymin, xmax, ymax: 0 0 300 200
+Cpu 1: Completed fitting on cell 1/1 
+Runtime = 0s
+Fitter Done... FITS status = 0
+

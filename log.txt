@@ -1,0 +1,415 @@
+
+TPHOT 2.0.9
+Apr 4 2019
+E. Merlin
+
+Changed call to fitter - arguments are passed directly from python rather than
+written on a file and read by the C++ core (apparently, that caused a bug
+with some new compiler versions).
+Also corrected inputcats in init.py for multiple inputs.
+
+***
+
+TPHOT 2.0.8
+Apr 10 2018
+E. Merlin
+
+Changed default value for failing interpolations in dance from -1000 to 0.
+Corrected adapt_cats to take into account the possible input of multiple
+catalogs.
+
+***
+
+TPHOT 2.0.7
+Oct 26 2017
+E. Merlin
+
+Corrected bug in experimental aperture photometry routines (funcs_walk.cc)
+
+***
+
+TPHOT 2.0.6
+Jun 26 2017
+E. Merlin
+
+Revised "safety strategy" in cells-on-objects fitting option, to stop
+enlarging cells to excessive sizes: rather than just enlarging to the whole
+image, an "optimal" cell size is computed and used.
+Corrected a bug for the clipping option in cells-on-objects mode (now
+the central object cannot be clipped out).
+Also changed default value of maximum catalogue size in convolve.py.
+
+***
+
+TPHOT 2.0.5
+May 22 2017
+E. Merlin
+
+Corrected a bug in dance, to account for background subtraction (if computed).
+
+***
+
+TPHOT 2.0.4
+Apr 6 2017
+E. Merlin
+
+Added CD1_1 and CD2_2 to header of cutouts (in cutout.c).
+
+***
+
+TPHOT 2.0.3
+Feb 15 2017
+E. Merlin
+
+Very minor bug on source counting corrected in psf.c.
+
+***
+
+TPHOT 2.0.2
+Gen 18 2017
+E. Merlin
+
+Changed a few lines in diags.py and covar_proc.py to cope with new Astropy
+version 1.3.
+
+***
+
+TPHOT 2.0.1
+Dic 15 2016
+E. Merlin
+
+Corrected bug in convolve.c (loop to find the correct shift for cut catalogs).
+
+***
+
+TPHOT 2.0
+Apr 25 2016
+E. Merlin
+
+* New public release *
+
+The kernel registration during the dance stage is now performed on 
+individual basis, i.e. each source has its own shift computed on the 
+basis of cross-correlation on the template area between the collage
+and the LRI; the shifts are then smoothed considering 
+the closest neighbors.
+The "dzonesize" keyword in the parafile now gives 
+the minimum size of the area to be cross-correlated.
+Plotdance has been revised as well.
+
+Command line option: input parameters can be changed on command line,
+e.g. tphot param.file -order cutout -hiresfile newimage.fits
+
+Minor bug on cells-on-object method corrected (automatic enlarging to
+single fit for large cells)
+
+Minor bug in convolve corrected (x,y are double and not single float)
+
+The flag to output covariance info (ascii file and fits) is now used to
+remove the files after they have been produced and used (to save disk space);
+version 2.0beta has the old architecture.
+
+***
+
+TPHOT 1.6.10
+Jan 27 2016
+E. Merlin
+
+The "straightforward" aperture photometry module has been removed, to be made
+a stand-alone code. Sorry about that :)
+
+***
+
+TPHOT 1.6.9
+Dec 9 2015
+E. Merlin
+
+The aperture photometry module aper.c now includes interpolation for better 
+accuracy in rebinned pixels.
+
+***
+
+TPHOT 1.6.8
+Nov 10 2015
+E. Merlin
+
+Basically a merging of 1.6.5 and 1.6.7: the fitting routines are back to the
+old modules, because the efficiency had decreased with the on-the-fly reading
+of the pixels.
+
+In covar_proc.py changed import pylab to import numpy.
+
+***
+
+ 
+TPHOT 1.6.7
+Oct 9 2015
+E. Merlin
+
+Corrected a bug in colvolve.c for multikernel option (wrong 
+shifting determination).
+Corrected aper.c for GAIN keyword (excluded).
+Added option for (not) normalizing templates during convolution (convolve.py 
+and convolve.c).
+
+***
+
+TPHOT 1.6.6
+Sep 22 2015
+E. Merlin
+
+Revision of the fitting architecture for the cells-on-objects method,
+for very-large-images (Euclid). fit.py, fitter.cc and funcs_walk.cc have
+been rewritten so that pixel values are read on-the-fly when working on
+a cell, rather than keeping all the pixel matrixes of LRI and RMS in 
+memory throughout the process. To remove fitted objects from the LRI,
+a copy of the image is produced at the beginning of the routine and
+modified during the job.
+
+***
+
+TPHOT 1.6.5beta
+Sep 18 2015
+E. Merlin
+
+Revision of aperture on clean neighborhood during cells-on-objects.
+
+Some adjustment for very-large-catalogs (Euclid) in convolve.py
+
+***
+
+TPHOT 1.6.4beta
+Aug 26 2015
+E. Merlin
+
+Revision of the registration architecture. Now templates are registered on
+the fly during the second pass convolve stage, and the second pass local 
+kernels are not stored anymore. 
+
+External local kernels procedure has been revised as well.
+
+Addes option to fit including flux prioring.
+
+***
+
+TPHOT 1.6.3
+Aug 3 2015
+E. Merlin
+
+Added a aper.c module. It performs accurate circular aperture photometry
+with given input radii. At present it is not part of the T-PHOT pipeline
+but has to be called separately (tphot_aper).
+
+***
+
+TPHOT 1.6.2
+Jul 27 2015
+E. Merlin
+
+The procedure to use local kernels has been completely revised and corrected.
+See included documentation.
+
+***
+
+TPHOT 1.6.1
+Jul 15 2015
+E. Merlin
+
+Added options to:
+ - fit constant background (with correct allocations and masking of zero pixels)
+ - fit background to each template.
+
+Corrected bug for aperture photometry with cells-on-objects fitting.
+
+Added keyword "rmscheck" to include or exclude, er, RMS checking during fit.
+
+Correction in dance.c : model is not normalized anymore, this makes
+the procedure more stable.
+
+Corrected positions.py: if real and unresolved sources are present, the latter
+where wrongly dance-shifted by a pixratio factor.
+
+Added a keyword to use local kernels, to be read from an input list.
+
+***
+
+TPHOT 1.6.0
+Apr 28 2015
+E. Merlin
+
+Added crude aperture photometry in Cells-On-Objects method;
+it works on regions cleaned up from neighbors.
+
+Corrected dance.py for absence of Xoff/Yoff.
+
+***
+
+TPHOT 1.5.11
+Mar 12 2015
+E. Merlin
+
+Added a new option to give a list of IDs in input,
+which will be excluded from the model and residual images
+(e.g. to isolate objects removing neighbors or to
+remove foreground objects in clusters etc.). See documentation
+and paramfile.
+
+Three minor bugs corrected:
+- cutouts are now forced to have limits within the dimensions of HRI; 
+moreover, _CULLED catalogs are removed if a new culling is performed, 
+in order to avoid the creation of multiple catalogs
+- in fitter.cc, blending of priors via segmentation map is corrected
+(only objects within the HRI catalog used are considered)
+- in galfit2tphot.py added CD1_1 and CD2_2 to models headers
+
+TPHOT 1.5.10
+Dec 10 2014
+E. Merlin
+
+Corrected a bug in priors blending detection algorithm and a silly
+problem in the naming convention of point-source catalogs.
+Also, changed keywords for choosing the fitting method in parameterfiles
+
+TPHOT 1.5.9
+Nov 17 2014
+E. Merlin
+
+Yet some other small bugs corrected in prior managing
+
+
+TPHOT 1.5.8
+Oct 14 2014
+E. Merlin
+
+Priors ordered by LRI flux of pixel relative to position in LRI when
+using unresolved priors, and by Galfit magnitude when using models.
+Also corrected a couple of bugs regarding "psffile" for unresolved priors
+and the allocation of pixels_seg in fitter.cc, and added some checks 
+for images size.
+
+TPHOT 1.5.7
+Sep 22 2014
+E. Merlin
+
+galfit2tphot is now a stand-alone module
+
+TPHOT 1.5.6
+Sep 10 2014
+E. Merlin
+
+Revised AGAIN prior mixing. See taskparfile for explanation;
+basically, write "priors" before "convolve" in the order keyword
+and magic will happen.
+Also, "standard" pipeline options added
+
+Revised format for output (scientific notation).
+
+TPHOT 1.5.3
+Aug 25 2014
+E. Merlin
+
+Reviewed the possibilities for different priors mixing. 
+Now it works like this:
+In the paramfile, one can indicate three different priors catalogs: 
+hirescat (standard hires cutouts), modelscat (Galfit-like models), 
+poscat (unresolved position-only priors). TPHOT checks which one are given.
+1 - If hirescat is present, it calls cutout.py.
+2 - If modelscat is present, it calls modelscuts.py. If hirescat was present, 
+it "merges" models and cutout catalogs and stamps.
+3 - If poscat is present, it calls positions.py. If hirescat and/or 
+modelscat were present, it merges all template catalogs and stamps.
+Adjustments in the pipeline are automatic. If models are given, the cutout
+directory must be the same as the models directory (automatically corrected).
+IMPORTANT NOTE: TPHOT assumes that if the string "galfit" is part of the
+names of the models catalog and/or the models directory, then they are
+in Galfit format, i.e. positions given wrt the stamp, so they have to be
+re-formatted. In this case, it will do so automatically. ALSO, the two
+components should not have IDENTICAL xy positions.
+
+Also, added flag for saturation of priors.
+If it works (CHECK!): Flag +1 = saturated/bad input flux, 
+flag +2 = blendedprior, flag +4 = border source
+
+TPHOT 1.5.2
+Jul 25 2014
+E. Merlin
+In psf.c fixed a bug for positions EXACTLY equal to (e.g.) x.5000
+
+TPHOT 1.5.1
+Jun 17 2014
+E. Merlin
+In buildlinearsystem (funcs_walk.cc) corrected
+pixels countings in cells extensions (after
+problem with symmetric images)
+
+
+TPHOT 1.5
+Jun 16 2014
+E. Merlin
+Second pass possible with PSF position-only fitting. 
+
+Jun 9 2014
+E. Merlin
+PSF fitting for unresolved sources now in C code.
+Added option to have "mixed" input catalogs (resolved 
+and unresolved). Now no addition necessary to "order"
+keyword in paramfile, just uncomment the keyword "poscat"
+and give the unresolved input catalog.
+Note that IDs must be consistent in order not to
+overwrite templates.
+
+May 30 2014
+E. Merlin
+Corrected reading of CULLED template catalog in fit.py
+Introduced tentative version including option to use 
+a PSF as template for all objects using a list of positions
+as input catalog (for Herschel / Chandra):
+- the input catalog must have the format #id x y 
+(with positions in LR reference frame and pixel scale; if they 
+are obtained from a high res prior, they must be rescaled); 
+it will be the "hirescat" in the paramfile;
+- the PSF (in LR pixel scale) will be the "kernelfile" in the 
+paramfile, and must have odd axis dimensions. It is your 
+choice to have it normalized to unitary total flux or 
+to the peak flux, the algorithm does not care about it; 
+- the "order" keyword in the paramfile must be "positions, 
+fit, diags, dance, plotdance" for pass1, while pass2 should 
+not be changed.
+
+
+TPHOT 1.4
+Apr 4 2014
+E. Merlin
+Added "usage" help text
+Mar 26 2014
+E. Merlin
+Cured bug in convolve.c relating to cutting templates
+after convolution.
+Mar 18 2014
+E. Merlin
+Added switch to include the option to NOT subtract
+background when producing cutouts (e.g. if the HRI image
+is already background subtracted).
+
+
+TPHOT 1.3
+Mar 14 2014
+E. Merlin
+Dance procedure revisited and some bugs corrected.
+Feb 14 2014
+E. Merlin
+Different HRI-LRI pixel scale fully implemented.
+Images must be aligned and have WCS info in their headers
+
+
+TPHOT 1.2
+Feb 11 2014
+E. Merlin
+Templates and fit in LRI reference frame (in preparation
+for different pixel scale)
+
+
+TPHOT 1.1
+Feb 10 2014
+E. Merlin
+Removed useless modules and calls in fitter_src
