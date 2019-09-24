@@ -249,19 +249,26 @@ def main(tphotcat, modelfile, loresfile, templatedir, templatecat, tphotcovar, e
                      idmapname,
                      header=lores.h)
 
-    # calculate covariance index and append to tphot cat file
-    tphotcovardir=tphotcovar+"_covardir"
     tphotcat_best=tphotcat+"_best"
-    tphotcat_new=tphotcat_best+"_plus_covar"
-    set_covar_info.covar(tphotcat_best,tphotcovardir)
+    if writecovar:
+        # calculate covariance index and append to tphot cat file
+        tphotcovardir=tphotcovar+"_covardir"
+        tphotcat_new=tphotcat_best+"_plus_covar"
+        set_covar_info.covar(tphotcat_best,tphotcovardir)
 
-    # tphot catalog without covariance index is now called tphotcat+"_OLD"
-    os.system("mv %s %s" % (tphotcat_best,tphotcat_best+"_OLD") )
-    os.system("mv %s %s" % (tphotcat_new, tphotcat_best) )
+        # tphot catalog without covariance index is now called tphotcat+"_OLD"
+        os.system("mv %s %s" % (tphotcat_best,tphotcat_best+"_OLD") )
+        os.system("mv %s %s" % (tphotcat_new, tphotcat_best) )
 
-    if not (writecovar):
-        os.remove(tphotcovar)
-        shutil.rmtree(tphotcovardir)
+        Nhead=16
+
+    else:
+
+        Nhead=14
+
+#    else: # writecovar:
+#        os.remove(tphotcovar)
+#        shutil.rmtree(tphotcovardir)
     
     # If required, do statistics on residual image
     if residstats==True:
@@ -274,6 +281,7 @@ def main(tphotcat, modelfile, loresfile, templatedir, templatecat, tphotcovar, e
     # than input catalog(s) and if so make it good
     fullcat=[]
     for catt in inputcats:
+
         try:
             i=open(catt)
             il=i.readlines()
@@ -298,9 +306,10 @@ def main(tphotcat, modelfile, loresfile, templatedir, templatecat, tphotcovar, e
     for iii in fullcat:
         if iii[0]!='#':
             nini+=1
-    if (nini != N.size(ol)-16):
-        print ("Finalizing output catalog including previously rejected sources")        
-        stat=adapt(fullcat,fo,fout)
+    if (nini != N.size(ol)-Nhead):
+        print ("Finalizing output catalog including previously rejected sources")
+
+        stat=adapt(fullcat,fo,fout,Nhead)
         if stat!=0:
             print "WARNING: could not reshape final catalog. Skipping"
         else:

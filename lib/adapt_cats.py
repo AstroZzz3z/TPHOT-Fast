@@ -26,12 +26,16 @@ Script to make output LRI catalog the same length as any input catalog
 adding fake entries for missing sources
 """
 
-def adapt(hrcat,LRIcat,OUTcat):
+def adapt(hrcat,LRIcat,OUTcat,Nhead):
 
     fff=open(LRIcat,'r')
     lines=fff.readlines()
     out=open(OUTcat,'w')
-    out.write("#  1   ObjectID\n#  2   X\n#  3   Y\n#  4   Cell \n#  5   cx          X pos in cell \n#  6   cy          Y pos in cell \n#  7   Rcell \n#  8   FitQty      Fit Quantity (Flux or Scale Factor)\n#  9   FitQuErr    Variance of Fit Quantity\n# 10   SExF        SExtractor flux_best in hires catalog\n# 11   Totflux     Total flux in hires cutout\n# 12   Flag       Flag for saturation and/or prior blending\n# 13   NumFits     Number of fits for this object\n# 14   MaxFlag     Max flag value in object template\n#  15  MaxCvID\n#  16  MaxCvRatio\n")
+
+    out.write("#  1   ObjectID\n#  2   X\n#  3   Y\n#  4   Cell \n#  5   cx          X pos in cell \n#  6   cy          Y pos in cell \n#  7   Rcell \n#  8   FitQty      Fit Quantity (Flux or Scale Factor)\n#  9   FitQuErr    Variance of Fit Quantity\n# 10   SExF        SExtractor flux_best in hires catalog\n# 11   Totflux     Total flux in hires cutout\n# 12   Flag       Flag for saturation and/or prior blending\n# 13   NumFits     Number of fits for this object\n# 14   MaxFlag     Max flag value in object template\n")
+    if Nhead==16:
+        out.write("#  15  MaxCvID\n#  16  MaxCvRatio\n")
+    
 
     #hrcat=ascii.read(HRIcat)
     lrcat=ascii.read(LRIcat)
@@ -41,8 +45,10 @@ def adapt(hrcat,LRIcat,OUTcat):
     sniffer = csv.Sniffer()
         
     for lll in hrcat:
+        while (lll[0]==' ') or (lll[0]==''):
+            lll=lll[1:]
         dialect = sniffer.sniff(lll)
-        sep=dialect.delimiter        
+        sep=dialect.delimiter
         
         try:
             id,x,y,junk=lll.split(sep,3)
@@ -54,7 +60,7 @@ def adapt(hrcat,LRIcat,OUTcat):
         
         if id in IDsLR:
             idx=IDsLR.index(id)
-            out.write(lines[idx+16])
+            out.write(lines[idx+Nhead])
         else:
             out.write("%d %f %f 0 0.0000 0.0000 0.0000 -0.990000E+02 0.990000E+10 0.0 0.0 100 0 -99 0 99.0000\n"%(id,x,y))
 

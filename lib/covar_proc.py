@@ -209,8 +209,7 @@ def run2(covarname,catname,cdict=None,cat=None):
     cat.addemptycolumn('maxcovar','Float32')
     cat.addemptycolumn('maxcvid','Int32')
     cat.addemptycolumn('maxcvflux','Float32')
-        
-    print "ooooooooooo"
+
     for ob in cat:
         obid=cat.objectid[ob]
         print obid

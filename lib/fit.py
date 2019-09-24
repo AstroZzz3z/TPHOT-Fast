@@ -232,54 +232,13 @@ def excerpt_fit_pars(d):
     cmd+=' '+str(orderedfile)
     cmd+=' '+str(1)
     if d.has_key('apertures'):
+        cmd+=' '+str(d['tphotcat'])+'_apertures'
         naper=np.size(d['apertures'])
         cmd+=' '+str(naper)
         for ap in range(naper):
             cmd+=' '+str(d['apertures'][ap])
     return cmd    
 
-    
-    """
-    # Write ParameterFile
-    out=open(d['fitpars'],'w')
-    out.write("LOW_RES_IMAGE        %s \n"%d['loresfile'])
-    out.write("OBJECT_LIST          %s \n"%catal)
-    out.write("TEMPLATE_DIR         %s/ \n"%d['templatedir'])
-    out.write("OUTPUT_LIST          %s \n"%d['tphotcat'])
-    out.write("CELLFILE             %s \n"%d['tphotcell'])
-    if d.has_key('hiresseg'):
-        out.write("SEGM_IMAGE           %s \n"%d['hiresseg'])
-    out.write("USE_ERRORS           %s \n"%d['errtype'].upper())
-    out.write("ERR_MAP              %s \n"%d['loreserr'])
-    out.write("RMS_CONSTANT         %f \n"%d['rmsconstant'])
-    out.write("CELLMASK             %s \n"%d['cellmask'])
-    out.write("FLOOR                %g \n"%d['maskfloor'])
-    out.write("DITHERCELL           %s \n"%d['dithercell'])
-    out.write("FLAG_MAP             %s \n"%d.get('loresflag','None'))
-    out.write("MAX_FLAG             %d \n"%d['maxflag'])
-    out.write("FIT_BACKGROUND       %s \n"%d['fitbackground'])
-    out.write("BG_CONSTANT          %g \n"%d['bgconstant'])
-    out.write("EXPORT_COVAR_INFO    True\n") #%d['writecovar'])
-    out.write("COVARIANCE_FILE      %s \n"%d['tphotcovar'])
-    out.write("XBUFFERSIZE          %d\n"%d['cell_xdim'])
-    out.write("YBUFFERSIZE          %d\n"%d['cell_ydim'])
-    out.write("FLAG_DISTANCE        %d\n"%d['cell_overlap'])
-    out.write("THRESHOLD            %f\n"%d['threshold'])
-    out.write("LINSYS_SOLVER        %s\n"%d['linsyssolver'].upper())
-    out.write("CLIP                 %s\n"%d['clip'])
-    out.write("NPROC                %d\n"%d['nproc'])
-    out.write("ZPHR                 %f\n"%d.get('zphr',0.0))
-    out.write("ZPLR                 %f\n"%d.get('zplr',0.0))
-    out.write("FLUXORDEREDCATALOG   %s\n"%orderedfile)
-out.write()MEPROC
-    if d.has_key('apertures'):
-        naper=np.size(d['apertures'])
-        out.write("NAPER                %d\n"%naper)
-        for ap in range(naper):
-            out.write("APER%d                %f\n"%(ap+1,d['apertures'][ap]))
-    out.close()
-    return d['fitpars']
-    """
 
 #---------------------------------------------------------------------------
 
@@ -322,7 +281,8 @@ def minimize(d):
 
     outfile=d['tphotcat']
     outcell=d['tphotcell']
-    outcovar=d['tphotcovar']
+    if (d['writecovar']):
+        outcovar=d['tphotcovar']
     
     if (nproc>1):
         print "Joining catalogs..."
@@ -371,11 +331,13 @@ def minimize(d):
         cell.close()
         if (d['writecovar']):
             covar.close()
-
+            
+            
     else:
         os.rename(outfile+"_1",outfile)
         os.rename(outcell+"_1",outcell)
-        os.rename(outcovar+"_1",outcovar)
+        if (d['writecovar']):
+            os.rename(outcovar+"_1",outcovar)
 
     # If apertures, order catalog
     aps=glob.glob('*_apertures_*')
@@ -385,14 +347,15 @@ def minimize(d):
         ascii.write(c,'temp')
         os.rename('temp',ap)
 
-    # produce covariance matrix for each object in fits format
-    # files are placed under a subdirectory called tfitcovar+'_covardir'
-    # where tfitcovar is the name of the covariance matrix (ascii file)
-    # given in the tfit parameter file
-    
-    fitcovar=d['tphotcovar']
-    fitcovardir=fitcovar+'_covardir'
-    
-    worker = covar_worker(fitcovar,fitcovardir)
-    worker.__call__()
-    
+    if (d['writecovar']):
+        # produce covariance matrix for each object in fits format
+        # files are placed under a subdirectory called tfitcovar+'_covardir'
+        # where tfitcovar is the name of the covariance matrix (ascii file)
+        # given in the tfit parameter file
+
+        fitcovar=d['tphotcovar']
+        fitcovardir=fitcovar+'_covardir'
+
+        worker = covar_worker(fitcovar,fitcovardir)
+        worker.__call__()
+
