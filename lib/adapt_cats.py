@@ -62,7 +62,10 @@ def adapt(hrcat,LRIcat,OUTcat,Nhead):
             idx=IDsLR.index(id)
             out.write(lines[idx+Nhead])
         else:
-            out.write("%d %f %f 0 0.0000 0.0000 0.0000 -0.990000E+02 0.990000E+10 0.0 0.0 100 0 -99 0 99.0000\n"%(id,x,y))
+            out.write("%d %f %f 0 0.0000 0.0000 0.0000 -0.990000E+02 0.990000E+10 0.0 0.0 100 0 -99"%(id,x,y))
+            if Nhead==16:
+                out.write(" 0 99.0000")
+            out.write("\n")
 
     out.close()
 
