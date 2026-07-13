@@ -3,7 +3,7 @@
 TPHOT-Fast is an unofficial, performance-oriented fork of T-PHOT v2.x for
 prior-based, PSF-matched deconfusion photometry. It keeps the T-PHOT fitting
 model and file formats while removing the dominant repeated I/O and matrix
-assembly work in the cells-on-objects (COO) fitter.
+assembly work in the cells-on-objects (COO) fitter. This version is fully developed by GPT-5.6 sol model. 
 
 **This repository is the Python 3 port of the original Python 2-oriented
 T-PHOT codebase.** The pipeline and installer have been migrated to Python 3
