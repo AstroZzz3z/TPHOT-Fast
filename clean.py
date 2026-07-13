@@ -1,33 +1,47 @@
-#! /usr/bin/env python
+#!/usr/bin/env python3
 
-""" This script cleans up TPHOT installation """
+"""Remove generated TPHOT-Fast build and Python cache artifacts."""
 
-import os,sys,shutil,glob
-from subprocess import call
+from pathlib import Path
+import shutil
+import subprocess
+import sys
 
-os.chdir("lib/src")
-os.chdir("fitter_src")
-cmd = "make clean"
-stat=call(cmd,shell=True)
-if stat:
-    print "Failed cleaning tphot_fitter. Aborting"
-    sys.exit()
-os.chdir("..")
-os.chdir("c_srcs")
-stat=call(cmd,shell=True)
-if stat:
-    print "Failed cleaning C codes. Aborting"
-    sys.exit()
-os.chdir("../..")
 
-rmvlist=["tphot_fitter", "tphot_cutout", "tphot_convolve", "tphot_dance", "tphot_aper"]
-for name in rmvlist:
-    if os.path.exists(name):
-        os.remove(name)
-rmvlist=glob.glob("*pyc")
-for name in rmvlist:
-    os.remove(name)
-os.chdir("..")
-if os.path.exists("bin"):
-    shutil.rmtree("bin")
+ROOT = Path(__file__).resolve().parent
+BUILD_DIRS = (
+    ROOT / "lib" / "src" / "fitter_src",
+    ROOT / "lib" / "src" / "c_srcs",
+)
+GENERATED_BINARIES = (
+    "tphot_fitter",
+    "tphot_cutout",
+    "tphot_convolve",
+    "tphot_dance",
+    "tphot_psf",
+    "tphot_make_bkgd_templates",
+)
 
+
+def main() -> int:
+    try:
+        for directory in BUILD_DIRS:
+            subprocess.run(["make", "clean"], cwd=directory, check=True)
+        for name in GENERATED_BINARIES:
+            path = ROOT / "lib" / name
+            if path.exists() or path.is_symlink():
+                path.unlink()
+        for cache_dir in ROOT.rglob("__pycache__"):
+            if cache_dir.is_dir():
+                shutil.rmtree(cache_dir)
+        bin_dir = ROOT / "bin"
+        if bin_dir.exists():
+            shutil.rmtree(bin_dir)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"ERROR: TPHOT-Fast cleanup failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

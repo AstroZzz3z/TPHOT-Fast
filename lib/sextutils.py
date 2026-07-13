@@ -72,11 +72,11 @@ class se_catalog(object):
                                                 preserve_case=preserve_case)
         self._fname=cfile
         if readfile:
-            self._colentries = range(len(self._l))
+            self._colentries = list(range(len(self._l)))
             for i in range(len(self._l)):
                 self._colentries[i] = self._l[i].split()
             self.gettypes()
-            for k in self._d.keys():
+            for k in list(self._d.keys()):
                 contents = getcolvalues(self._d[k],self._type[k],
                                         self._colentries)
                 colname=self._okname(k)
@@ -87,14 +87,14 @@ class se_catalog(object):
         return len(self._colentries)
 
     def __iter__(self):
-        return range(len(self._colentries)).__iter__()
+        return list(range(len(self._colentries))).__iter__()
 
     def _okname(self,k):
         try:
             #Munge column name if it conflicts
             test=self.__getattribute__(k)
             newkey='c_'+k
-            print "--Column '%s' changed to '%s' to avoid conflicts"%(k,newkey)
+            print("--Column '%s' changed to '%s' to avoid conflicts"%(k,newkey))
             self._d[newkey]=self._d[k]
             del self._d[k]
             return newkey
@@ -116,7 +116,7 @@ class se_catalog(object):
         for k in self._d:
             lines[self._d[k]]='#   %d   %s'%(self._d[k],k.upper())
         #sort the new keys
-        nkeys= lines.keys()
+        nkeys= list(lines.keys())
         nkeys.sort()
         #join them together with newlines
         ans = ''
@@ -135,7 +135,7 @@ class se_catalog(object):
         return ret
     def gettypes(self):
         self._type = {}
-        for k in self._d.keys():
+        for k in list(self._d.keys()):
            ret = getcol(self._d[k],self._l[:100])
            t = type(ret)
            if t == type(N.array([1])):
@@ -168,7 +168,7 @@ class rw_catalog(se_catalog):
     def addcolumn(self, input_colname, coldata):
         """ coldata must be a 1d numarray of the correct length"""
         if len(coldata) != len(self):
-            raise ValueError,"Column length must match catalog length"
+            raise ValueError("Column length must match catalog length")
 
         colname=self._okname(input_colname)
         
@@ -210,8 +210,8 @@ class rw_catalog(se_catalog):
     def writeto(self,outname,clobber=False):
         if not clobber:
             if os.path.isfile(outname):
-                raise ValueError, """File already exists.
-                   Use .writeto(fname, clobber=True) to overwrite. """
+                raise ValueError("""File already exists.
+                   Use .writeto(fname, clobber=True) to overwrite. """)
 
         out=open(outname,'w')
         out.write(self._header)
@@ -243,7 +243,7 @@ def parseconfig_se(cfile):
   f = open(cfile,'r')
   lines = f.readlines()
   for l in lines:
-    a = string.split(l)
+    a = l.split()
     if len(a) > 0:
       if a[0][0] != '#':
         maxi = len(a)
@@ -254,8 +254,8 @@ def parseconfig_se(cfile):
         # Turn comma-separated lists into python lists
         entry = []
         for e in a[1:maxi]:
-          if string.find(e,','):
-            entry = entry + string.split(e,',')
+          if e.find(','):
+            entry = entry + e.split(',')
           else:
             entry = entry + [e]
         cdict[a[0]] = entry
@@ -306,7 +306,7 @@ def initcat(catfile,preserve_case=False):
         if previous_column == 0:
             raise ValueError("No valid header found in %s"%catfile)
         
-        a=string.split(l)
+        a=l.split()
         if len(a)>0:
             if first:
               firstdata = i
@@ -319,7 +319,7 @@ def initcat(catfile,preserve_case=False):
                 if (preserve_case):
                     hdict[column_name] = c
                 else:
-                    hdict[column_name] = c.lower()
+                    hdict[column_name] = c
             ncolumns = len(a)
     i = i+1
   return(hdict,lines[firstdata:],ncolumns,''.join(header))
@@ -333,12 +333,12 @@ def getcol(col,lines):
   if len(lines) == 0:
     values = N.array([])
     return values
-  a = string.split(lines[0])
-  if string.find(a[i],'.') < 0:
+  a = lines[0].split()
+  if a[i].find('.') < 0:
     try:
       x = int(a[i]) 
     except:
-      values = range(nlines)
+      values = list(range(nlines))
       getstrings(col,lines,values)
     else:
       values = N.zeros((nlines),N.int32)
@@ -349,7 +349,7 @@ def getcol(col,lines):
     try:
       x = float(a[i]) 
     except:
-      values = range(nlines)
+      values = list(range(nlines))
       getstrings(col,lines,values)
     else:
       values = N.zeros((nlines),N.float64)
@@ -368,7 +368,7 @@ def getcolvalues(col,coltype,colentries):
   a = colentries	
   
   if coltype == type([]):	  # Convert strings
-      values = range(nlines)
+      values = list(range(nlines))
       for j in range(nlines):
           values[j] = colentries[j][i]
 
@@ -386,15 +386,15 @@ def getcolvalues(col,coltype,colentries):
 def getstrings(col,lines,values):
   n = 0
   for l in lines:
-    a = string.split(l)
+    a = l.split()
     values[n] = a[col-1]
     n = n+1
 
 def getints(col,lines,values):
   n = 0
   for l in lines:
-    a = string.split(l)
-    if string.find(a[col-1],'.') > 0:
+    a = l.split()
+    if a[col-1].find('.') > 0:
       return -1
     else:
       values[n] = int(a[col-1])
@@ -405,7 +405,7 @@ def getints(col,lines,values):
 def getfloats(col,lines,values):
   n = 0
   for l in lines:
-    a = string.split(l)
+    a = l.split()
     values[n] = float(a[col-1])
     n = n+1
 

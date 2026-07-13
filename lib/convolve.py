@@ -104,11 +104,11 @@ class smooth_worker(object):
                           str(self.subbckg), str(self.mkext), 
                           self.shiftfile, str(self.dzonesize), '1'])
 
-            print cmd
+            print(cmd)
             stat=call(cmd,shell=True)
             if not (stat==0):
-                print "ERROR during execution of tphot_convolve routine."
-                print "Aborting."
+                print("ERROR during execution of tphot_convolve routine.")
+                print("Aborting.")
                 sys.exit()
                 
             o1=open(tempout,'r')
@@ -174,7 +174,7 @@ class smooth_multikern_worker(object):
             #select sources and print new culled catfile
             newcutcatfile=self.cutcat+'_CULLED'
             newcutcat = open(newcutcatfile,'w')
-            print "Culling..."
+            print("Culling...")
             cull.cull(self.LoRes,self.cutcat,self.HiRes,newcutcat,self.scale_factor,self.kernel,self.kerntxt)
             truecutcatfile=newcutcatfile
             newcutcat.close()
@@ -225,11 +225,11 @@ class smooth_multikern_worker(object):
                           str(self.scale_factor), str(self.subbckg), 
                           str(self.mkext), str(self.shiftfile),
                           str(self.dzonesize), '1'])
-            print cmd
+            print(cmd)
             stat=call(cmd,shell=True)
             if not (stat==0):
-                print "ERROR during execution of tphot_convolve routine."
-                print "Aborting."
+                print("ERROR during execution of tphot_convolve routine.")
+                print("Aborting.")
                 sys.exit()
 
             o1=open(tempout,'r')
@@ -315,7 +315,7 @@ def smooth_multikern(gridfile,indir,outdir,templcat,cutcat,loresfile,HiRes,
     desired position of the source in the lores image.
     """
 
-    print "Working on multikernel issues..."
+    print("Working on multikernel issues...")
     
     psfgrid='None'
     shifts='None'
@@ -338,8 +338,8 @@ def smooth_multikern(gridfile,indir,outdir,templcat,cutcat,loresfile,HiRes,
         for name in mvlist:
             os.rename(name,"%s/old/%s"%(outdir,os.path.basename(name)))
     else:
-        print "Directory storing old templates exists,"
-        print "     overwriting new ones only"
+        print("Directory storing old templates exists,")
+        print("     overwriting new ones only")
 
     worker = smooth_multikern_worker(templcat,cutcat,indir,outdir,posframe,loresfile,
                                      HiRes,seg,psfgrid,scale_factor,flag,maxflag,FFT,kerntxt,
@@ -399,13 +399,13 @@ def template_and_shift_exists(tname,psfname,dx,dy):
         xshift=f[0].header['xshift']
         yshift=f[0].header['yshift']
         if abs(dx-xshift) < 1.e-5 and abs(dy-yshift) < 1.e-5:
-           print "%s template exists with correct kernel and shifts" % tname
+           print("%s template exists with correct kernel and shifts" % tname)
         else: 
-           print "%s template exists but with different shifts (old-new): %6.3f %6.3f: " % (tname,dx-sxhift,dy-yshift)
+           print("%s template exists but with different shifts (old-new): %6.3f %6.3f: " % (tname,dx-sxhift,dy-yshift))
            found = False
     if not found:
       os.rename(tname,tname.replace('.fits','_old.fits'))
-      print "Renaming template %s -> %s " % (tname,tname.replace('.fits','_old.fits'))
+      print("Renaming template %s -> %s " % (tname,tname.replace('.fits','_old.fits')))
   except IOError:
     found = False
 

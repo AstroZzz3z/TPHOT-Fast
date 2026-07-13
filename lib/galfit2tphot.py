@@ -22,14 +22,14 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
     import math as m
 
     if not os.path.exists(modelscat):
-        print "Catalog does not exist. Aborting"
+        print("Catalog does not exist. Aborting")
         sys.exit()
     if not os.path.exists(outdir):
         os.mkdir(outdir)
     modelsdir=modelsdir+'/'
     mvlist=glob.glob(modelsdir+"*.fits")
     if not mvlist:
-        print "No models found. Aborting"
+        print("No models found. Aborting")
         sys.exit()  
     # find the ID
     a=mvlist[0]
@@ -46,7 +46,7 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
             break
     if (j<len(a)-1):
         commonend=a[j+1:]
-    print "Changing stamp names; cutting out '",commonbeg,"', '",commonend,"'"
+    print("Changing stamp names; cutting out '",commonbeg,"', '",commonend,"'")
     for name in mvlist:
         junk,newname=name.split(modelsdir,1)
         if commonbeg!='':
@@ -88,7 +88,7 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
     if "_1" in modelscat:
         cats,junk=modelscat.split("_1",1)
         components=int(n.size(glob.glob(cats+"_*")))
-        print "Number of components:",components
+        print("Number of components:",components)
     else:
         cats=modelscat
     for ccc in range(components):
@@ -138,7 +138,7 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
                     cutt=True
                 if cutt:
                     cut=outdir+"/cut-"+str(id)+".fits"
-                    print "\rResizing stamp",id
+                    print("\rResizing stamp",id)
                     if os.path.exists(cut):
                         f=fits.open(cut,mode='update') 
                         f[0].data=f[0].data[yymin:yymax+1,xxmin:xxmax+1]
@@ -146,17 +146,17 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
                         f.close()
                 out.write("%d\t%f\t%f\t%d\t%d\t%d\t%d\t%f\t%f\n"%(id,x,y,xmin,ymin,xmax,ymax,bkgd,flux))
             else:
-                print "\rNo stamp found for object ID",id,"; skipping",
+                print("\rNo stamp found for object ID",id,"; skipping", end=' ')
     out.close()
 
-    print "Modifying stamps headers:"
+    print("Modifying stamps headers:")
     l=ascii.read(outcat)
     count=0
     for line in l:  
         count+=1
         i=int(line[line.colnames[0]])
         cut=outdir+"/cut-"+str(i)+".fits"
-        print "\rWorking on stamp",count,"ID:",i,"name:",cut,
+        print("\rWorking on stamp",count,"ID:",i,"name:",cut, end=' ')
         if os.path.exists(cut):
             f=fits.open(cut,mode='update')
             f[0].header['CRPIX1']=CRPIX1ref-line[line.colnames[3]] +1.
@@ -175,7 +175,7 @@ def create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite):
             f.flush()
             f.close()
         else:
-            print "\nWARNING: Source ID %d is in catalog but the stamp does not exist. Skipping"%i
+            print("\nWARNING: Source ID %d is in catalog but the stamp does not exist. Skipping"%i)
 
 if __name__ == '__main__':
     """
@@ -190,10 +190,10 @@ if __name__ == '__main__':
     from shutil import copyfile
     
     if n.size(sys.argv)!=7 and n.size(sys.argv)!=2:
-        print "USAGE: galfit2tphot HRI ZeroPoint modelscat modelsdir outcat outdir"
+        print("USAGE: galfit2tphot HRI ZeroPoint modelscat modelsdir outcat outdir")
         sys.exit()
     if sys.argv[1]=="-h":
-        print "USAGE: galfit2tphot HRI ZeroPoint modelscat modelsdir outcat outdir"
+        print("USAGE: galfit2tphot HRI ZeroPoint modelscat modelsdir outcat outdir")
         sys.exit()
 
     HRI=sys.argv[1]
@@ -204,14 +204,14 @@ if __name__ == '__main__':
     outdir=sys.argv[6]
 
     if (outdir==modelsdir):
-        print "Converting models listed in %s and stored in %s; OVERWRITING"%(modelscat,modelsdir)
+        print("Converting models listed in %s and stored in %s; OVERWRITING"%(modelscat,modelsdir))
         overwrite=True
     else:
-        print "Converting models listed in %s and stored in %s; copying in %s"%(modelscat,modelsdir,outdir)
+        print("Converting models listed in %s and stored in %s; copying in %s"%(modelscat,modelsdir,outdir))
         overwrite=False
     create_cuts(HRI,ZP,modelscat,modelsdir,outcat,outdir,overwrite)
     
-    print
-    print "Done, bye."
+    print()
+    print("Done, bye.")
 
     

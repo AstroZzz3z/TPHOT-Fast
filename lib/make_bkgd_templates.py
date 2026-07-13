@@ -24,7 +24,7 @@ from subprocess import call
 
 def bkgd_templ(shap,idoff,templdir,templcat):
 
-    print "Preparing background templates (shape: %s)"%shap
+    print("Preparing background templates (shape: %s)"%shap)
 
     if shap=='c':
         sh=1
@@ -32,7 +32,7 @@ def bkgd_templ(shap,idoff,templdir,templcat):
         sh=0
 
     cmd=' '.join(['tphot_make_bkgd_templates',templdir,templcat,str(idoff),str(sh)]);
-    print cmd
+    print(cmd)
     call(cmd,shell=True)
 
     # Merge catalogs
@@ -43,14 +43,14 @@ def bkgd_templ(shap,idoff,templdir,templcat):
     cmd=' '.join(['mv temp.txt',templcat])
     call(cmd,shell=True)
 
-    print "\nDone"
+    print("\nDone")
 
 
 
 if __name__ == '__main__':
     
     if np.size(sys.argv)!=5:
-        print "USAGE: python make_bkgd_templates.py c/s (c=circular, s=square) idoff templdir templcat"
+        print("USAGE: python make_bkgd_templates.py c/s (c=circular, s=square) idoff templdir templcat")
         sys.exit()
         
     shap=sys.argv[1]

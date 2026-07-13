@@ -69,11 +69,11 @@ def create_cat(incat,psffile,outdir,templatecat,loresfile,merge,shiftfile,pixrat
     cmd=' '.join(['tphot_psf',
                   outdir,templatecat,psffile,
                   loresfile,trueincat,str(mkext)])
-    print cmd
+    print(cmd)
     stat=call(cmd,shell=True)
     if not (stat==0):
-        print "ERROR during execution of tphot_psf routine."
-        print "Aborting."
+        print("ERROR during execution of tphot_psf routine.")
+        print("Aborting.")
         sys.exit()
 
     # Merge resolved and unresolved catalogs if necessary

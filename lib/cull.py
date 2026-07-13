@@ -16,7 +16,7 @@
 #You should have received a copy of the GNU General Public License
 #along with T-PHOT.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import division
+
 import os,sys
 from shutil import copyfile
 import time
@@ -27,9 +27,9 @@ from astropy.io import fits
 
 def cull(LoResFile,catfile,imgfile,newcat,scale_factor,kernel,txt):
 
-    print "Culling; Starting time: ",time.time()
+    print("Culling; Starting time: ",time.time())
     if not os.path.exists(imgfile):
-        print "No HiResImage given, skipping culling"
+        print("No HiResImage given, skipping culling")
         copyfile(catfile,catfile+'_CULLED')
         return
     assert os.path.exists(LoResFile), "Cull: LoResFile %s does not exist"%LoResFile
@@ -76,7 +76,7 @@ def cull(LoResFile,catfile,imgfile,newcat,scale_factor,kernel,txt):
     Ymax=Ymin+scale_factor*LoRes[0].header['NAXIS2']-1
     
     # Write Xoff and Yoff to LoRes Image Header
-    print "Xoff, Yoff: ", Xoff, Yoff
+    print("Xoff, Yoff: ", Xoff, Yoff)
     
     LoRes[0].header['XOFF']=(Xoff,'HR Pixel offset wrt HRI on the X axis')
     LoRes[0].header['YOFF']=(Yoff,'HR Pixel offset wrt HRI on the Y axis')
@@ -143,10 +143,10 @@ def cull(LoResFile,catfile,imgfile,newcat,scale_factor,kernel,txt):
                 pass #print "Object %s culled out" %(id)
 
     oldcat.close()
-    print "Objects kept/removed: %d/%d"%(ncount,tot-ncount)
-    print "Finishing time: ", time.time()
+    print("Objects kept/removed: %d/%d"%(ncount,tot-ncount))
+    print("Finishing time: ", time.time())
     if ncount<1:
-        print "No object kept! Check data... Aborting."
+        print("No object kept! Check data... Aborting.")
         sys.exit()
 
 

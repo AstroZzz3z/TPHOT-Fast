@@ -20,15 +20,15 @@ class tphot_catalog(rw_catalog):
             self.addcolumn('mag',mag)
 
     def addcovar(self,cdict):
-        self.addemptycolumn('MaxCvId','Int32')
-        self.addemptycolumn('MaxCvRatio','Float32')
+        self.addemptycolumn('MaxCvId','int32')
+        self.addemptycolumn('MaxCvRatio','float32')
         for i in self:
             mycell=cdict[self.cell[i]]
             self.maxcvratio[i], self.maxcvid[i] = mycell.covarworst(self.objectid[i])
             
                                                                   
     def addnndist(self):
-        self.addemptycolumn('nndist','Float32')
+        self.addemptycolumn('nndist','float32')
         for i in self:
             dx=self.x-self.x[i]
             dy=self.y-self.y[i]

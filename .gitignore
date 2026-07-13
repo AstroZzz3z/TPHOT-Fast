@@ -1,0 +1,25 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.o
+
+# Generated executables and install links
+/bin/
+/lib/tphot_convolve
+/lib/tphot_cutout
+/lib/tphot_dance
+/lib/tphot_fitter
+/lib/tphot_fitter_baseline
+/lib/tphot_make_bkgd_templates
+/lib/tphot_psf
+/lib/src/c_srcs/tphot_convolve
+/lib/src/c_srcs/tphot_cutout
+/lib/src/c_srcs/tphot_dance
+/lib/src/c_srcs/tphot_make_bkgd_templates
+/lib/src/c_srcs/tphot_psf
+/lib/src/fitter_src/tphot_fitter
+
+# Local build and benchmark artifacts
+*.log
+.pytest_cache/
+.cache/

@@ -112,38 +112,38 @@ def getnextcell(fh):
 
     line=fh.readline()
     if line == '':
-        raise IOError,"End of file"
+        raise IOError("End of file")
     
     #Get the cell id
     while not line.startswith('#Cell'):
         line=fh.readline()
         if line == '':
-            raise IOError,"End of file"
+            raise IOError("End of file")
     
     cellid = int(line.split(':')[-1])
 
     #Get the array dims
     line=fh.readline()
     if line == '':
-        raise IOError,"End of file"
+        raise IOError("End of file")
 
     junk,nx,ny=line.split()
     nx=int(nx)-1
     ny=int(ny)
-    ids=N.zeros((nx,),'Int32')
-    covar=N.zeros((nx,ny),'Float32')
+    ids=N.zeros((nx,),'int32')
+    covar=N.zeros((nx,ny),'float32')
 
     #Skip till the data starts
     while not line.startswith('#Covar'):
         line=fh.readline()
         if line == '':
-            raise IOError,"End of file"
+            raise IOError("End of file")
 
     #Here we go
     for iy in range(ny):
         line=fh.readline()
         if line == '':
-            raise IOError,"End of file"
+            raise IOError("End of file")
 
         cols=line.split()
         ids[iy]=int(cols[0])
@@ -160,7 +160,7 @@ def get_covar(fname):
         try:
             tmp = getnextcell(fh)
             cdict[tmp.id]=tmp
-        except IOError,e:
+        except IOError as e:
             break
     fh.close()
     return cdict
@@ -186,7 +186,7 @@ def run(covarname,catname,cdict=None,cat=None):
         if highvar is not None:
             cat.covarhighflag[ob]=1
             funkywrite(outhigh,cat.objectid[ob],highvar)
-        print "Object %d: high %s low %s "%(cat.objectid[ob],lovar,highvar)
+        print("Object %d: high %s low %s "%(cat.objectid[ob],lovar,highvar))
     outlow.close()
     outhigh.close()
     return cdict, cat
@@ -206,15 +206,15 @@ def run2(covarname,catname,cdict=None,cat=None):
         cat.obdict[cat.objectid[i]]=i
 
     #New fields
-    cat.addemptycolumn('maxcovar','Float32')
-    cat.addemptycolumn('maxcvid','Int32')
-    cat.addemptycolumn('maxcvflux','Float32')
+    cat.addemptycolumn('maxcovar','float32')
+    cat.addemptycolumn('maxcvid','int32')
+    cat.addemptycolumn('maxcvflux','float32')
 
     for ob in cat:
         obid=cat.objectid[ob]
-        print obid
+        print(obid)
         mycell=cdict[cat.cell[ob]]
-        print mycell
+        print(mycell)
         maxcv, mcv_id=mycell.covarworst(obid)
         cat.maxcovar[ob]=maxcv
         cat.maxcvid[ob]=mcv_id
@@ -230,7 +230,7 @@ def funkywrite(fh,id,vararray):
 
 def gen_covar_fits(fname,dirname):
     if os.path.isdir(dirname):
-        print "WARNING: Removing existing directories"
+        print("WARNING: Removing existing directories")
         shutil.rmtree(dirname)
     os.mkdir(dirname)
     cdict=get_covar(fname)

@@ -41,16 +41,15 @@ class fit_worker(object):
         self.fitlog=fitlog+"_"+str(me)+".log"
         #######
         # Call C++ code to do fit.
-        print "Start: ",time.time()
-        #cmd=' '.join(['tphot_fitter',self.fitpars,str(me),'>',self.fitlog])
+        print("Start: ",time.time())
         cmd=' '.join(['tphot_fitter',self.fitpars,'>',self.fitlog])
-        print cmd
+        print(cmd)
         fit_stat = call(cmd,shell=True)
 
         if fit_stat != 0:
             #print fit_msg
-            raise ValueError, "TPHOT failed: exit status %d"%os.WSTOPSIG(fit_stat)       
-        print "End: ",time.time()
+            raise ValueError("TPHOT failed: exit status %d"%os.WSTOPSIG(fit_stat))
+        print("End: ",time.time())
         #######
 
 #-----------------------------------------------------------
@@ -64,45 +63,45 @@ class covar_worker(object):
     def __call__(self):
 
         import covar_proc
-        
-        print "Working on covariance stuff..."
+
+        print("Working on covariance stuff...")
         covar_proc.gen_covar_fits(self.fitcovar,self.fitcovardir)
 
         #######
         # Covariance stuff
         #cmd=' '.join([self.fitcovarverb,self.fitcovar,self.fitcovardir])
         #call(cmd,shell=True)
-        ####### 
+        #######
 
 #-----------------------------------------------------------
 
 def excerpt_fit_pars(d):
 
-   # To fit local background with templates    
+   # To fit local background with templates
     import make_bkgd_templates
     if d['fit_loc_bkgd']:
         shap='c'
         make_bkgd_templates.bkgd_templ(shap,int(d['fit_loc_bkgd']),d['templatedir'],d['templatecat'])
 
-    # Order sources 
+    # Order sources
     if os.path.exists(d['templatecat']+'_culled'):
         catal=d['templatecat']+'_culled'
     else:
         catal=d['templatecat']
     cat=ascii.read(catal)
     cat.sort(cat.colnames[8])
-    cat.reverse()          
+    cat.reverse()
     testfile=catal+'_temp'
     ascii.write(cat,testfile)
     orderedfile=catal+'_FluxSorted'
     os.rename(testfile,orderedfile)
 
-    if d.has_key('rmscheck'):
+    if 'rmscheck' in d:
         if d['rmscheck']:
             o=open(testfile,'w')
             l=open(orderedfile)
             lines=l.readlines()
-            print "Checking RMS map to exclude unreliable sources from fit"
+            print("Checking RMS map to exclude unreliable sources from fit")
             rmsf=fits.open(d['loreserr'])
             rms=rmsf[0].data
             i=0
@@ -116,24 +115,24 @@ def excerpt_fit_pars(d):
                             excluded+=1
                         i+=1
             if excluded:
-                print "%d sources have been excluded due to exceedingly high RMS"%excluded
+                print("%d sources have been excluded due to exceedingly high RMS"%excluded)
             l.close()
             o.close()
             os.rename(testfile,orderedfile)
 
     # Add fluxpriors colums
-    if d.has_key('fluxpriorscat'):
+    if 'fluxpriorscat' in d:
         if (d['fluxpriorscat']!='none'):
-            print "**** INCLUDING FLUX PRIORING  ****"
+            print("**** INCLUDING FLUX PRIORING  ****")
             if not os.path.exists(d['fluxpriorscat']):
-                print "ERROR: file ", d['fluxpriorscat'], "not found."
-                goon=raw_input("Continuing without flux prioring? [y]/n")
+                print("ERROR: file ", d['fluxpriorscat'], "not found.")
+                goon=input("Continuing without flux prioring? [y]/n")
                 if goon!='n':
                     lll=open(d['fluxpriorscat'],'w')
                     lll.write('0 0 0\n')
                     lll.close()
                 else:
-                    print "Aborting. Bye"
+                    print("Aborting. Bye")
                     sys.exit()
             catflux=ascii.read(d['fluxpriorscat'])
             l=open(orderedfile)
@@ -194,9 +193,13 @@ def excerpt_fit_pars(d):
         d['cell_xdim']=-10
         d['cell_ydim']=-10
     elif("," in str(d['fitting'])):
-        d['cell_xdim']=int(d['fitting'][0])
-        d['cell_ydim']=int(d['fitting'][1])
-        d['cell_overlap']=int(d['fitting'][2])
+        if isinstance(d['fitting'], (list, tuple)):
+            cell_xdim, cell_ydim, cell_overlap = d['fitting'][:3]
+        else:
+            cell_xdim, cell_ydim, cell_overlap = str(d['fitting']).split(',', 2)
+        d['cell_xdim']=int(cell_xdim)
+        d['cell_ydim']=int(cell_ydim)
+        d['cell_overlap']=int(cell_overlap)
         d['dithercell']="True"
 
 
@@ -231,13 +234,13 @@ def excerpt_fit_pars(d):
     cmd+=' '+str(d.get('zplr',0.0))
     cmd+=' '+str(orderedfile)
     cmd+=' '+str(1)
-    if d.has_key('apertures'):
+    if 'apertures' in d:
         cmd+=' '+str(d['tphotcat'])+'_apertures'
         naper=np.size(d['apertures'])
         cmd+=' '+str(naper)
         for ap in range(naper):
             cmd+=' '+str(d['apertures'][ap])
-    return cmd    
+    return cmd
 
 
 #---------------------------------------------------------------------------
@@ -246,46 +249,37 @@ def minimize(d):
     """ Regenerate the old-style parfile, and spawn to run the fit.
     Rely on the PATH being properly set to find the executable"""
 
-    if not d.has_key('nproc'):
+    if 'nproc' not in d:
         nproc = 1
     else:
         nproc=d['nproc']
     if (nproc>1):
         if (nproc>multiprocessing.cpu_count()):
-            print "WARNING: Desired number of CPUs is too high, reducing"
+            print("WARNING: Desired number of CPUs is too high, reducing")
             nproc=multiprocessing.cpu_count()
         if not (nproc%2==0):
-            print "WARNING: Need an even number of CPUs, reducing"
+            print("WARNING: Need an even number of CPUs, reducing")
             nproc=nproc-1
-        print "Working with", nproc, "CPUs"
+        print("Working with", nproc, "CPUs")
     d['nproc']=nproc
 
-    print "Nproc = ", nproc
+    print("Nproc = ", nproc)
 
     fitpars=excerpt_fit_pars(d)
-    
-    """
-    # Parallel
-    worker = fit_worker(fitpars)
-    pool=multiprocessing.Pool(processes=nproc)
-    p=pool.map_async(worker,range(1,nproc+1))
-    results = p.get() 
-    pool.close()
-    pool.join()
-    """
+
     # Single CPU
-    worker = fit_worker(fitpars)   
+    worker = fit_worker(fitpars)
     worker.__call__(1)
-    
-    print "Done with the fit."
+
+    print("Done with the fit.")
 
     outfile=d['tphotcat']
     outcell=d['tphotcell']
     if (d['writecovar']):
         outcovar=d['tphotcovar']
-    
+
     if (nproc>1):
-        print "Joining catalogs..."
+        print("Joining catalogs...")
 
         # Join output catalogs
         out=open(outfile,'w')
@@ -298,7 +292,7 @@ def minimize(d):
             outp=open(outfile+"_"+str(i),'r')
             lines=outp.readlines()
             if (i==1):
-                for l in lines: 
+                for l in lines:
                     out.write(l)
             else:
                 for l in lines:
@@ -310,7 +304,7 @@ def minimize(d):
             outp=open(outcell+"_"+str(i),'r')
             lines=outp.readlines()
             if (i==1):
-                for l in lines: 
+                for l in lines:
                     cell.write(l)
             else:
                 for l in lines:
@@ -322,17 +316,17 @@ def minimize(d):
             if (d['writecovar']):
                 outp=open(outcovar+"_"+str(i),'r')
                 lines=outp.readlines()
-                for l in lines: 
+                for l in lines:
                     covar.write(l)
                 outp.close()
                 os.remove(outcovar+"_"+str(i))
-            
+
         out.close()
         cell.close()
         if (d['writecovar']):
             covar.close()
-            
-            
+
+
     else:
         os.rename(outfile+"_1",outfile)
         os.rename(outcell+"_1",outcell)
@@ -358,4 +352,3 @@ def minimize(d):
 
         worker = covar_worker(fitcovar,fitcovardir)
         worker.__call__()
-

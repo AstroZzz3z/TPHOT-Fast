@@ -39,7 +39,7 @@ def do_resid_stats(catf,pref,catt,resid):
 
     ids=ct['id'].tolist()
 
-    print "Working..."
+    print("Working...")
 
     for obj in cf:
 
@@ -97,7 +97,7 @@ if __name__ == '__main__':
     """
 
     if np.size(sys.argv)!=5:
-        print "USAGE: python tphot_resid_stats.py fluxcat templdir templcat residimg"
+        print("USAGE: python tphot_resid_stats.py fluxcat templdir templcat residimg")
         sys.exit()
 
         catf=sys.argv[1]

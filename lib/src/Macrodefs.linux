@@ -1,17 +1,22 @@
-#
-# macro definitions for the CC ANSI-C Compiler with SUN/OS
-#
-# Vicki Laidler 2002
-#
-MACHINE= linux
-CC    = g++			   # the C compiler - was CC/g++
-COPTS = $(INCDIR)               # Need the fitsio.h include 
-#-xsb # took off -Wall; options for the C compiler - was xsb
-CD    = cd
-CP    = cp
-RM    = rm -f
-DIRCC = fitter_src
-DIRC  = c_srcs
+# Portable TPHOT-Fast build configuration for Linux and macOS.
 
-LIBDIR = -L /path/to/cfitsio/lib # insert here path to cfitsio/lib dir
-INCDIR = -I ../include -I /path/to/cfitsio/include # insert here path to cfitsio/include dir
+MACHINE = linux
+CD = cd
+CP = cp
+RM = rm -f
+DIRCC = fitter_src
+DIRC = c_srcs
+
+# Prefer an explicit dependency prefix, then the active Conda environment.
+# /usr/local is retained as a conventional system-library fallback.
+DEPS_PREFIX ?= $(CONDA_PREFIX)
+ifeq ($(strip $(DEPS_PREFIX)),)
+DEPS_PREFIX := /usr/local
+endif
+
+CFLAGS ?= -O3 -DNDEBUG
+CXXFLAGS ?= -O3 -DNDEBUG
+INCDIR = -I ../include -I $(DEPS_PREFIX)/include
+LIBDIR = -L $(DEPS_PREFIX)/lib -Wl,-rpath,$(DEPS_PREFIX)/lib
+CCOPTS = $(CFLAGS) $(INCDIR)
+COPTS = $(CXXFLAGS) $(INCDIR)

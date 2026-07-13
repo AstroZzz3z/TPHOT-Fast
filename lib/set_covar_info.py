@@ -33,10 +33,10 @@ def get_covar_from_fits(fname):
     return cell
 
 def covar(catname,covardir):
-    print "Starting diagnostic stages..."
+    print("Starting diagnostic stages...")
     cat=catutils.tphot_catalog(catname)
-    cat.addemptycolumn('MaxCvID','Int32')
-    cat.addemptycolumn('MaxCvRatio','Float32')
+    cat.addemptycolumn('MaxCvID','int32')
+    cat.addemptycolumn('MaxCvRatio','float32')
     for i in cat:
         
         objid=int(cat.objectid[i])
@@ -50,5 +50,4 @@ def covar(catname,covardir):
 if __name__ == '__main__':
     catname, covardir = sys.argv[1:]
     covar(catname,covardir)
-
 

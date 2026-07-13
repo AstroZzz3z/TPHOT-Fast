@@ -45,8 +45,8 @@ def GetOffset(LoResFile,imgfile):
     Xoff=int(round(limf[0][0])) # Xoff
     Yoff=int(round(limf[0][1])) # Yoff
 
-    print "Xoff:", Xoff, ", Yoff:", Yoff
-    print "Bye"
+    print("Xoff:", Xoff, ", Yoff:", Yoff)
+    print("Bye")
 
 if __name__ == '__main__':
     loresfile, hiresfile = sys.argv[1:]

@@ -9,9 +9,9 @@ def get_pars(parfile):
     f=open(parfile,'r')
     text=f.readlines()
     for line in text:
-	if not line.startswith("#"):
-	    key, val = line.split()
-	    pars[key]=val
+        if not line.startswith("#"):
+            key, val = line.split()
+            pars[key]=val
     f.close()
     return pars
 
@@ -24,30 +24,30 @@ def catkeys(catfile):
      thecat=open(catfile)
      header={}
      while 1:
-	 line=thecat.readline()
-	 if line.startswith('#'): 
-	     cols=line.split()
-	     header[cols[2]] = int(cols[1])
-	 else:
-	     thecat.close()
-	     return header
+         line=thecat.readline()
+         if line.startswith('#'):
+             cols=line.split()
+             header[cols[2]] = int(cols[1])
+         else:
+             thecat.close()
+             return header
 
 #-----------------------------------------------------------------------
 
 def parseline(line, lookup, keywords):
     """ Return column values based on keys in a dictionary from catkeys, above"""
     if line.startswith('#'):
-	print "Header line: skipped"
-	return None
+        print("Header line: skipped")
+        return None
     else:
-	cols=line.split()
-	vals=[]
-	for word in keywords:
-	    vals.append(cols[lookup[word]-1]) #Python counts from 1
-	return vals
+        cols=line.split()
+        vals=[]
+        for word in keywords:
+            vals.append(cols[lookup[word]-1]) #Python counts from 1
+        return vals
 
 #----------------------------------------------------------
-	
+
 def writeimage(image, filename, header=None, comment=None):
 
     from astropy.io import fits
@@ -85,11 +85,11 @@ def make_tphot_cat(infile, outfile,mycoldefs=None):
     f=open(infile,"r")
     counter=0
     for line in f:
-	if not line.startswith('#'):
-	    #process the line
-	    counter+=1
-	    id,xc,yc,flux = parseline(line.strip(),colkeys,mycols)
-	    print >>tphotcat, id,xc,yc,flux
+        if not line.startswith('#'):
+            #process the line
+            counter+=1
+            id,xc,yc,flux = parseline(line.strip(),colkeys,mycols)
+            print(id,xc,yc,flux, file=tphotcat)
 
     f.close()
     tphotcat.close()

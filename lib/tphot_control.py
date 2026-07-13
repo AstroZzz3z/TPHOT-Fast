@@ -74,25 +74,25 @@ def do_convolve(d,
             cutcat = d['hirescat']+"_CULLED"
         else:
             cutcat = d['hirescat']
-        print "WARNING: No cutouts found; will convolve sources on the fly from Hi Res image"
+        print("WARNING: No cutouts found; will convolve sources on the fly from Hi Res image")
 
-    if d.has_key('hiresseg'):
+    if 'hiresseg' in d:
         if os.path.exists(d['hiresseg']):
             segim = d['hiresseg']
         else:
             segim = None
-            print "WARNING: Input segmentation image does not exist; will abort if needed"
+            print("WARNING: Input segmentation image does not exist; will abort if needed")
     else:
         segim = None
-        print "WARNING: No segmentation image given; will abort if needed"
+        print("WARNING: No segmentation image given; will abort if needed")
 
     mkext=0
-    if d.has_key('mkext'):
+    if 'mkext' in d:
         if d['mkext']:
             mkext=1
 
     dzonesize=0
-    if d.has_key('dzonesize'):
+    if 'dzonesize' in d:
         dzonesize=d['dzonesize'] 
 
     if d['multikernels']:
@@ -178,30 +178,30 @@ def do_dance(d):
     import dance
 
     mkext=0
-    if d.has_key('mkext'):
+    if 'mkext' in d:
         if d['mkext']:
             mkext=1
             kern=None
         else:
-            if d.has_key('kernelfile'):
+            if 'kernelfile' in d:
                 kern=d['kernelfile']
             else:
-                print "No kernel selected. Aborting"
+                print("No kernel selected. Aborting")
                 sys.exit()
     else:
-        if d.has_key('kernelfile'):
+        if 'kernelfile' in d:
             kern=d['kernelfile']
         else:
-            print "No kernel selected. Aborting"
+            print("No kernel selected. Aborting")
             sys.exit()
 
-    if d.has_key('fit_loc_bkgd'):
+    if 'fit_loc_bkgd' in d:
         if d['fit_loc_bkgd']:
             tcat=d['templatedir']+'/_templates_only.cat'
         else:
             tcat=d['templatecat']
 
-    if d.has_key('nneighinterp'):
+    if 'nneighinterp' in d:
         nneighinterp=d['nneighinterp']
     else:
         nneighinterp=100
@@ -251,18 +251,18 @@ def do_positions(d):
 
     outcat=d['templatecat']
     merge=False
-    if d.has_key('usereal'):
+    if 'usereal' in d:
         if d['usereal']:
             if d['hirescat'] != "None":
                 merge = True
-    if d.has_key('usemodels'):
+    if 'usemodels' in d:
         if d['usemodels']:
             if d['modelscat'] != "None":
                 merge = True
     if merge:
         outcat=d['templatecat']+'_psf'
     mkext=0
-    if d.has_key('mkext'):
+    if 'mkext' in d:
         if (d['mkext']):
             mkext=1
 
@@ -289,7 +289,7 @@ def do_models(d):
     import models
 
     merge=False
-    if d.has_key('usereal'):
+    if 'usereal' in d:
         if d['usereal']:
             if d['hirescat'] != "None":
                 if d['savecut']:

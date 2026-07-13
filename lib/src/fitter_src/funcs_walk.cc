@@ -20,6 +20,7 @@ along with T-PHOT.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <iostream>
 #include <iomanip>
+#include <cmath>
 #include <math.h>
 #include <fstream>
 #include <string.h>
@@ -34,6 +35,9 @@ along with T-PHOT.  If not, see <http://www.gnu.org/licenses/>.
 #include "funcs.h"
 #include <stdio.h>
 #include <string.h>
+#include <map>
+#include <utility>
+#include <string>
 #include <vector>
 #include "tphot.h"
 #include "globals.h"
@@ -44,6 +48,154 @@ along with T-PHOT.  If not, see <http://www.gnu.org/licenses/>.
 #define FLUXPRIOR
 #define BUFFERSIZE 2048  
 using std::vector;
+
+namespace {
+
+struct CachedTemplate {
+  int columns;
+  int rows;
+  bool mask_safe;
+  std::vector<double> pixels;
+};
+
+std::map<std::string, CachedTemplate> g_template_cache;
+std::map<std::pair<int, int>, double> g_matrix_pair_cache;
+long g_template_cache_hits = 0;
+long g_template_cache_misses = 0;
+long g_matrix_pair_cache_hits = 0;
+long g_matrix_pair_cache_misses = 0;
+size_t g_template_cache_bytes = 0;
+bool g_template_cache_report_registered = false;
+std::string g_matrix_pair_cache_directory;
+const double *g_matrix_pair_cache_rms = NULL;
+long g_matrix_pair_cache_width = 0;
+long g_matrix_pair_cache_height = 0;
+
+bool fast_template_cache_enabled()
+{
+  const char *value = getenv("TPHOT_FAST_CACHE");
+  return value == NULL || strcmp(value, "0") != 0;
+}
+
+bool fast_partial_covariance_enabled()
+{
+  const char *value = getenv("TPHOT_FAST_PARTIAL_COVAR");
+  return value == NULL || strcmp(value, "0") != 0;
+}
+
+bool fast_matrix_cache_enabled()
+{
+  const char *value = getenv("TPHOT_FAST_MATRIX_CACHE");
+  return value == NULL || strcmp(value, "0") != 0;
+}
+
+void report_template_cache()
+{
+  if (!fast_template_cache_enabled()) return;
+  cerr << "TPHOT_FAST template cache: "
+       << g_template_cache.size() << " templates, "
+       << g_template_cache_hits << " hits, "
+       << g_template_cache_misses << " disk reads, "
+       << g_template_cache_bytes / (1024.0 * 1024.0) << " MiB" << endl;
+  if (fast_matrix_cache_enabled()) {
+    cerr << "TPHOT_FAST matrix cache: "
+         << g_matrix_pair_cache.size() << " source pairs, "
+         << g_matrix_pair_cache_hits << " hits, "
+         << g_matrix_pair_cache_misses << " computed" << endl;
+  }
+}
+
+void prepare_matrix_pair_cache(const char *directory, const double *pixels_rms,
+                               long width, long height)
+{
+  if (g_matrix_pair_cache_directory != directory ||
+      g_matrix_pair_cache_rms != pixels_rms ||
+      g_matrix_pair_cache_width != width ||
+      g_matrix_pair_cache_height != height) {
+    g_matrix_pair_cache.clear();
+    g_matrix_pair_cache_directory = directory;
+    g_matrix_pair_cache_rms = pixels_rms;
+    g_matrix_pair_cache_width = width;
+    g_matrix_pair_cache_height = height;
+  }
+}
+
+bool load_template_pixels(const char *directory, int id,
+                          std::vector<double> &scratch,
+                          const double *&pixels, int &columns, int &rows,
+                          int *status, bool *mask_safe = NULL)
+{
+  char filename[BUFFERSIZE];
+  snprintf(filename, sizeof(filename), "%s/mod-%d.fits", directory, id);
+
+  const bool use_cache = fast_template_cache_enabled();
+  if (use_cache) {
+    std::map<std::string, CachedTemplate>::const_iterator found =
+      g_template_cache.find(filename);
+    if (found != g_template_cache.end()) {
+      g_template_cache_hits++;
+      columns = found->second.columns;
+      rows = found->second.rows;
+      pixels = found->second.pixels.data();
+      if (mask_safe != NULL) *mask_safe = found->second.mask_safe;
+      return true;
+    }
+  }
+
+  fitsfile *fptr = NULL;
+  long fpixel[2] = {1, 1};
+  long naxes[2] = {1, 1};
+  int bitpix = 0;
+  int naxis = 0;
+  if (fits_open_file(&fptr, filename, READONLY, status)) return false;
+  fits_get_img_param(fptr, 2, &bitpix, &naxis, naxes, status);
+  if (*status || naxis != 2 || naxes[0] <= 0 || naxes[1] <= 0) {
+    fits_close_file(fptr, status);
+    return false;
+  }
+
+  scratch.resize((size_t)naxes[0] * (size_t)naxes[1]);
+  fits_read_pix(fptr, TDOUBLE, fpixel, (long)scratch.size(), NULL,
+                scratch.data(), NULL, status);
+  fits_close_file(fptr, status);
+  if (*status) return false;
+
+  columns = (int)naxes[0];
+  rows = (int)naxes[1];
+  if (use_cache) {
+    CachedTemplate entry;
+    entry.columns = columns;
+    entry.rows = rows;
+    entry.mask_safe = true;
+    for (size_t i = 0; i < scratch.size(); i++) {
+      const double value = scratch[i];
+      if (!std::isfinite(value) || value < 0.0 ||
+          (value > 0.0 && value <= 1.e-12)) {
+        entry.mask_safe = false;
+        break;
+      }
+    }
+    entry.pixels.swap(scratch);
+    g_template_cache_bytes += entry.pixels.size() * sizeof(double);
+    std::pair<std::map<std::string, CachedTemplate>::iterator, bool> inserted =
+      g_template_cache.insert(std::make_pair(std::string(filename), entry));
+    g_template_cache_misses++;
+    if (!g_template_cache_report_registered) {
+      atexit(report_template_cache);
+      g_template_cache_report_registered = true;
+    }
+    columns = inserted.first->second.columns;
+    rows = inserted.first->second.rows;
+    pixels = inserted.first->second.pixels.data();
+    if (mask_safe != NULL) *mask_safe = inserted.first->second.mask_safe;
+  } else {
+    pixels = scratch.data();
+    if (mask_safe != NULL) *mask_safe = false;
+  }
+  return true;
+}
+
+}  // namespace
 
 float total, TOL=1.e-9, nsigma=3.0;
 int *contaminant, *cl;
@@ -809,11 +961,28 @@ void Funcs::walkGrid_coo(char *SexFile, char *TemplateDir,
 	       for (j=1;j<=dof->size;j++)
 	       cout << dof->data[j] << " " << endl; //exit(0);
 	       use the columns of identity matrix for back-substitution*/
-	    for (j=1; j<=dof->size; j++) {
+	    fitcount = 0;
+	    if (!CLIP && fit_to_bg == 0 && !coo_to_single) {
+	      for (k=1; k<=dof->size; k++) {
+		if (Fitted[listincell[k]]) fitcount++;
+	      }
+	    }
+	    if (fast_partial_covariance_enabled() && !exportCovariance &&
+		!CLIP && fit_to_bg == 0 && !coo_to_single &&
+		fitcount == 1 && Fitted[listincell[1]]) {
+	      // Cells-on-objects keeps only the first (central) source.  Its
+	      // uncertainty needs just column 1 of A^-1, not the full inverse.
 	      for (k=1; k<=dof->size; k++) col[k] = 0.0;
-	      col[j] = 1.0;
+	      col[1] = 1.0;
 	      lubksb(A, dof->size, indx, col);
-	      for (k=1; k<=dof->size; k++) covar[k][j] = col[k];
+	      covar[1][1] = col[1];
+	    } else {
+	      for (j=1; j<=dof->size; j++) {
+		for (k=1; k<=dof->size; k++) col[k] = 0.0;
+		col[j] = 1.0;
+		lubksb(A, dof->size, indx, col);
+		for (k=1; k<=dof->size; k++) covar[k][j] = col[k];
+	      }
 	    }
 
 	    break;
@@ -1062,26 +1231,19 @@ void Funcs::walkGrid_coo(char *SexFile, char *TemplateDir,
 	  k=listincell[picker];
 	  if (Fitted[k]) {
 	    cout << "Subtracting object "<< k << " ID: " << DataInt[k][1] <<" "<<dof->data[picker] <<endl;
-	    sprintf(modname, "%s/%s-%d.fits", TemplateDir, "mod", DataInt[k][1]);
-	    
-	    if(!fits_open_file(&fptr0, modname, READONLY, status)) {
-	      fits_get_img_param(fptr0, 2, &bitpix, &naxis, naxes, status);
-	      QMALLOC(pixels_th0, double, naxes[0]*naxes[1]);
-	      
-	      fits_read_pix(fptr0, TDOUBLE, fpixel, naxes[0]*naxes[1], NULL,
-			    pixels_th0, NULL, status);
-	      fits_close_file(fptr0, status); 
-	      fptr0=NULL;
+	    std::vector<double> subtract_scratch;
+	    const double *subtract_pixels = NULL;
+	    int subtract_columns = 0, subtract_rows = 0;
+	    if(load_template_pixels(TemplateDir, DataInt[k][1], subtract_scratch,
+				    subtract_pixels, subtract_columns, subtract_rows, status)) {
 	      xmini=DataInt[k][2];
 	      ymini=DataInt[k][3];
 	      
-	      for (jj=0;jj<naxes[1];jj++) {
-		for (kk=0;kk<naxes[0];kk++) {
-		  pixels[Width*(jj+ymini)+(kk+xmini)]-=pixels_th0[naxes[0]*jj+kk]*dof->data[picker];
+	      for (jj=0;jj<subtract_rows;jj++) {
+		for (kk=0;kk<subtract_columns;kk++) {
+		  pixels[Width*(jj+ymini)+(kk+xmini)]-=subtract_pixels[subtract_columns*jj+kk]*dof->data[picker];
 		}
 	      }
-	      
-	      QFREE(pixels_th0);
 	    }
 	  }
 
@@ -2114,7 +2276,8 @@ int buildlinearsystem(double **a, double *b,
   long firstpix2[2] = {1,1};
   double *th1, *th2, *th3;
   fitsfile *fptr3, *fptr4;
-  double *pixels_th1, *pixels_th2;
+  const double *pixels_th1 = NULL, *pixels_th2 = NULL;
+  std::vector<double> template_scratch1, template_scratch2;
   int *Mask;
   long fpixel[2] = {1,1};
   catalogstruct *pCatalog1, *pCatalog2;
@@ -2125,6 +2288,13 @@ int buildlinearsystem(double **a, double *b,
   double check1, check2, check3;
   double Threshold1, Threshold2, maxv;
   double TOL=1.e-12;
+  bool template1_mask_safe = false, template2_mask_safe = false;
+  bool matrix_cache_eligible = false, matrix_value_cached = false;
+  std::pair<int, int> matrix_pair_key;
+
+  if (fast_matrix_cache_enabled() && fast_template_cache_enabled()) {
+    prepare_matrix_pair_cache(indir, pixels_rms, Width, Height);
+  }
 
   QMALLOC(Mask, int, CellXdim*CellYdim);
   if (usemask) {
@@ -2135,17 +2305,9 @@ int buildlinearsystem(double **a, double *b,
       // Read thumbnail limits 
       xmin1 = pCatalog1->xmin_image; 
       ymin1 = pCatalog1->ymin_image; 
-      sprintf(modname, "%s/%s-%d.fits", indir, "mod", pCatalog1->id);
-      if(!fits_open_file(&fptr3, modname, READONLY, &status)) {
-	fits_get_img_param(fptr3, 2, &bitpix, &naxis, naxes, &status);
-	columns1=naxes[0];
-	rows1=naxes[1];
+      if (load_template_pixels(indir, pCatalog1->id, template_scratch1,
+			       pixels_th1, columns1, rows1, &status)) {
 	area=rows1*columns1;
-	QMALLOC(pixels_th1, double, area);
-	fits_read_pix(fptr3, TDOUBLE, fpixel, area, NULL,
-		      pixels_th1, NULL, &status);   
- 	fits_close_file(fptr3, &status);
-	fptr3=NULL; 
 	for (jj=0;jj<rows1;jj++){
 	  for (ii=0;ii<columns1;ii++){
 	    if (pixels_th1[jj*columns1+ii]>TOL){
@@ -2153,7 +2315,6 @@ int buildlinearsystem(double **a, double *b,
 	      Mask[(ymin1-CellYl+jj)*CellXdim+(xmin1-CellXl+ii)]+=1;	      
 	      cccc+=1;
 	    }}}
-	QFREE(pixels_th1);
       }
       if (i<NumSources) pCatalog1++;
     }
@@ -2188,6 +2349,8 @@ int buildlinearsystem(double **a, double *b,
 
   for (i = 1; i <= NumSources+fitbg; i++) {
 
+    template1_mask_safe = false;
+
 #ifdef VERBOSE
     printf("\33[1M> Building system row: %7d / %-7d (ID: %d)\n\33[1A", i, NumSources, pCatalog1->id);
 #endif
@@ -2201,8 +2364,8 @@ int buildlinearsystem(double **a, double *b,
 	columns1=CellXdim;
 	rows1=CellYdim;
 	area=rows1*columns1;
-	QMALLOC(pixels_th1, double, area);
-	for (ii=0;ii<area;ii++) pixels_th1[ii]=1.0/(float)area;
+	template_scratch1.assign(area, 1.0/(float)area);
+	pixels_th1=template_scratch1.data();
 	xmin1=CellXl+1;
 	xmax1=CellXl+CellXdim-1;
 	ymin1=CellYl+1;
@@ -2213,8 +2376,9 @@ int buildlinearsystem(double **a, double *b,
       }
     else
       {
-	sprintf(modname, "%s/%s-%d.fits", indir, "mod", pCatalog1->id);
-	if(!fits_open_file(&fptr3, modname, READONLY, &status))
+	if(load_template_pixels(indir, pCatalog1->id, template_scratch1,
+				pixels_th1, columns1, rows1, &status,
+				&template1_mask_safe))
 	  {
 	    // Read thumbnail limits 
 	    xmin1 = pCatalog1->xmin_image; 
@@ -2222,17 +2386,7 @@ int buildlinearsystem(double **a, double *b,
 	    ymin1 = pCatalog1->ymin_image; 
 	    ymax1 = pCatalog1->ymax_image; 
 	    
-	    /* Open object "i" template thumbnail. 
-	       Simply use fits_open to avoid repeating long checks */
-	    fits_get_img_param(fptr3, 2, &bitpix, &naxis, naxes, &status);
-	    columns1=naxes[0];
-	    rows1=naxes[1];
 	    area=rows1*columns1;
-	    QMALLOC(pixels_th1, double, area);
-	    fits_read_pix(fptr3, TDOUBLE, fpixel, area, NULL,
-			  pixels_th1, NULL, &status);
-	    fits_close_file(fptr3, &status);
-	    fptr3=NULL;
 	    /*if (usemask) {
 	      for (ii=0; ii<area; ii++) 
 	      {if (fabs(pixels_th1[ii])<TOL) pixels_th1[ii]=0.e0;}}*/
@@ -2288,34 +2442,29 @@ int buildlinearsystem(double **a, double *b,
       /* Check for thumbnail overlap */
       if ((I_SIGN(dx1) == I_SIGN(dx2)) && (I_SIGN(dy1) == I_SIGN(dy2))) {
 
+	template2_mask_safe = false;
+
 	if (j>NumSources) 
 	  {
 	    columns2=CellXdim;
 	    rows2=CellYdim;
 	    area=rows2*columns2;
-	    QMALLOC(pixels_th2, double, area);
-	    for (ii=0;ii<area;ii++) pixels_th2[ii]=1.0/(float)area;
+	    template_scratch2.assign(area, 1.0/(float)area);
+	    pixels_th2=template_scratch2.data();
 #ifdef DEBUG
 	    printf(">** th 2 background allocated\n");
 #endif
 	  }
 	else
 	  {				
-	    sprintf(modname, "%s/%s-%d.fits", indir, "mod", pCatalog2->id);
-	    if (!fits_open_file(&fptr4, modname, READONLY, &status)) {
+	    if (load_template_pixels(indir, pCatalog2->id, template_scratch2,
+				     pixels_th2, columns2, rows2, &status,
+				     &template2_mask_safe)) {
 #ifdef DEBUG
 	      printf(">** th 2 ID %d opened with status %d\n",pCatalog2->id,status);
 	      if (status) return(status);
 #endif
-	      fits_get_img_param(fptr4, 2, &bitpix, &naxis, naxes, &status);
-	      columns2=naxes[0];
-	      rows2=naxes[1];
 	      area=rows2*columns2;
-	      QMALLOC(pixels_th2, double, area);
-	      fits_read_pix(fptr4, TDOUBLE, fpixel, area, NULL,
-			    pixels_th2, NULL, &status);
-	      fits_close_file(fptr4, &status);
-	      fptr4=NULL;
 	      /*if (usemask) {
 		for (ii=0; ii<area; ii++)
 		{if (fabs(pixels_th2[ii])<TOL) pixels_th2[ii]=0.e0;}}*/
@@ -2370,7 +2519,26 @@ int buildlinearsystem(double **a, double *b,
 	y_in2=MAX(0,ymin1-ymin2);
 	y_in2=MAX(y_in2,rows2-ymax2-1);
 
-	if (ThresholdFactor<TOL)
+	matrix_cache_eligible =
+	  fast_matrix_cache_enabled() && fast_template_cache_enabled() &&
+	  usemask && fitbg == 0 && ThresholdFactor < TOL &&
+	  i <= NumSources && j <= NumSources &&
+	  template1_mask_safe && template2_mask_safe;
+	matrix_value_cached = false;
+	if (matrix_cache_eligible) {
+	  const int id1 = pCatalog1->id;
+	  const int id2 = pCatalog2->id;
+	  matrix_pair_key = std::make_pair(MIN(id1, id2), MAX(id1, id2));
+	  std::map<std::pair<int, int>, double>::const_iterator found =
+	    g_matrix_pair_cache.find(matrix_pair_key);
+	  if (found != g_matrix_pair_cache.end()) {
+	    a[i][j] = found->second;
+	    g_matrix_pair_cache_hits++;
+	    matrix_value_cached = true;
+	  }
+	}
+
+	if (!matrix_value_cached && ThresholdFactor<TOL)
 	  {
 	    ii=0;
 	    for (n = yomin; n <= yomax; n++) {
@@ -2393,7 +2561,7 @@ int buildlinearsystem(double **a, double *b,
 	      ii++;
 	    }
 	  }
-	else 
+	else if (!matrix_value_cached)
 	  {	    
 	    ii=0;
 	    for (n = yomin; n <= yomax; n++) {
@@ -2418,6 +2586,11 @@ int buildlinearsystem(double **a, double *b,
 	    }
 	  }
 
+	if (matrix_cache_eligible && !matrix_value_cached) {
+	  g_matrix_pair_cache.insert(std::make_pair(matrix_pair_key, a[i][j]));
+	  g_matrix_pair_cache_misses++;
+	}
+
 #ifdef DEBUG
 	if (a[i][j]<-1.e10) {printf("________%d %d: %g\n",i,j,a[i][j]);}
 #endif
@@ -2429,8 +2602,6 @@ int buildlinearsystem(double **a, double *b,
 	  }
 #endif
 	
-	QFREE(pixels_th2);
-
 	if (j<=NumSources)
 	  {
 #ifdef DEBUG
@@ -2511,8 +2682,6 @@ int buildlinearsystem(double **a, double *b,
     b[i] += pCatalog1->fpf*pCatalog1->pf/pow(pCatalog1->epf,2);
 #endif
    
-    QFREE(pixels_th1);
-
     if (i<=NumSources)
       {
 #ifdef DEBUG

@@ -40,7 +40,7 @@ class Stage:
         return self.name
     
     def run(self):
-        print "Running %s, starting time: %f"%(self.name,time.time())
+        print("Running %s, starting time: %f"%(self.name,time.time()))
         self.retvalue = self.exestring(*self.params,**self.keywords)
         self.status=0
 
@@ -63,26 +63,26 @@ class Pipeline(list): #list = paramfile
         for stage in self:
             try:
                 stage.run()
-            except Exception, e:
-                print '\t',e,': Proceeding to next stage'
+            except Exception as e:
+                print('\t',e,': Proceeding to next stage')
                 
     def show(self): # Print out stages
 
         d={True:'continue',False:'stop'}
         header='%s: Processing will %s if a task raises an exception '
-        print header%(self.name, d[self.catch])
+        print(header%(self.name, d[self.catch]))
         for stage in self:
-            print "\t",stage
+            print("\t",stage)
 
     def status(self):
         for stage in self:
-            print "%s: %s"%(stage.name,stage.status)
+            print("%s: %s"%(stage.name,stage.status))
 
     def answers(self):
-        print "\n %s results:"%self.name
+        print("\n %s results:"%self.name)
         for stage in self:
-            print "\t%s: %s"%(stage.name,stage.retvalue)
-        print "\n"
+            print("\t%s: %s"%(stage.name,stage.retvalue))
+        print("\n")
 
 #---------------------------------------------------
 
@@ -107,8 +107,8 @@ def readparam(configfile,paramdict={},preservecase=False):
             try:
                 keyword,vals=ll.split(None,1)
             except:
-                print "Error in paramfile (bad entry):",ll
-                print "Aborting"
+                print("Error in paramfile (bad entry):",ll)
+                print("Aborting")
                 sys.exit()
             if not preservecase:
                 keyword=keyword.lower()
@@ -153,41 +153,41 @@ def StageFactory(StageName,d):
     StageName=StageName.lower() # all in lower case
 
     # Check kernelfile extension
-    if not d.has_key('kerntxt'):
+    if 'kerntxt' not in d:
         if ".fits" in d['kernelfile']:
             d['kerntxt']=False
         elif ".txt" in d['kernelfile']:
             d['kerntxt']=True
         else:
-            print "Unknown kernel file extension. Aborting"
+            print("Unknown kernel file extension. Aborting")
             sys.exit()
 
     # Check other things
-    if not d.has_key('maxflag'):
+    if 'maxflag' not in d:
         d['maxflag']=64
-        print "Setting maxflag = 64"
-    if not d.has_key('posframe'):
+        print("Setting maxflag = 64")
+    if 'posframe' not in d:
         d['posframe']='lores'
-    if not d.has_key('fitbackground'):
+    if 'fitbackground' not in d:
         d['fitbackground']=False
-    if not d.has_key('savecut'):
+    if 'savecut' not in d:
         d['savecut']=True
-        print "Storing cutouts"
-    if not d.has_key('bgconstant'):
+        print("Storing cutouts")
+    if 'bgconstant' not in d:
         d['bgconstant']=0.0
-    if not d.has_key('fit_loc_bkgd'):
+    if 'fit_loc_bkgd' not in d:
         d['fit_loc_bkgd']=0
-    if not d.has_key('mk_ext'):
+    if 'mk_ext' not in d:
         d['mk_ext']=None
-    if not d.has_key('kernellookup'):
+    if 'kernellookup' not in d:
         d['kernellookup']='None'
 
     if StageName == 'cutout':
-        if d.has_key('nproc'):
+        if 'nproc' in d:
           nproc = d['nproc']
         else:
           nproc = 1
-        if not d.has_key('subbckg'):
+        if 'subbckg' not in d:
             d['subbckg']=True
 
         args=(d['hirescat'],
@@ -210,14 +210,14 @@ def StageFactory(StageName,d):
                      **kwargs)
                  
     if StageName == 'convolve':
-        if d.has_key('nproc'):
+        if 'nproc' in d:
           nproc = d['nproc']
         else:
           nproc = 1
-        if not d.has_key('subbckg'):
+        if 'subbckg' not in d:
             d['subbckg']=True
 
-        if d.has_key('flagfile'):
+        if 'flagfile' in d:
           flagfile = d['flagfile']
         else:
           flagfile = None
@@ -241,21 +241,21 @@ def StageFactory(StageName,d):
                          
     if StageName=='diags':
 
-        if not d.has_key('exclfile'):
+        if 'exclfile' not in d:
             d['exclfile']=None
-        if not d.has_key('residstats'):
+        if 'residstats' not in d:
             d['residstats']=False
         inputcats=[]
         if d['usereal']:
-            if d.has_key('hirescat'):
+            if 'hirescat' in d:
                 if os.path.exists(d['hirescat']):
                     inputcats.append(d['hirescat'])
         if d['useunresolved']:
-            if d.has_key('poscat'):
+            if 'poscat' in d:
                 if os.path.exists(d['poscat']):
                     inputcats.append(d['poscat'])
         if d['usemodels']:
-            if d.has_key('modelscat'):
+            if 'modelscat' in d:
                 if os.path.exists(d['modelscat']):
                     inputcats.append(d['modelscat'])
 
@@ -310,7 +310,7 @@ def StageFactory(StageName,d):
                      d)
 
     #If we get here, stage is undefined
-    print "Sorry, %s stage has not yet been defined"%StageName
+    print("Sorry, %s stage has not yet been defined"%StageName)
     return
 
 #---------------------------------------------------

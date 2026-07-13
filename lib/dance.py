@@ -17,7 +17,7 @@ def main(templcat,refname,imname,psfname,zonesize,tolerance,
         Xoff=LoRes[0].header['XOFF']
         Yoff=LoRes[0].header['YOFF']
     except KeyError:
-        print "WARNING: No Xoff/Yoff in LRI, assuming 0"
+        print("WARNING: No Xoff/Yoff in LRI, assuming 0")
 
     """
     try:1
@@ -58,21 +58,21 @@ def main(templcat,refname,imname,psfname,zonesize,tolerance,
             if "Background" in line:
                 junk,bkg=line.rsplit(":",1)
                 bkg,junk=bkg.split(")",1)
-                print "With background per pixel:",bkg
+                print("With background per pixel:",bkg)
                 break
     except:
-        print "No background"
+        print("No background")
                 
     cmd=' '.join(['tphot_dance',refname,imname,"5 5",str(zonesize),
                   str(zonesize),str(tolerance),lutname,diagname,
                   psfname,prefix,"multikern",str(Xoff),str(Yoff),
                   str(scale_ratio),str(txt),str(iFFT),
                   templcat,str(nneighinterp),bkg])
-    print cmd
+    print(cmd)
     stat=call(cmd,shell=True)        
     if not (stat==0):
-        print "ERROR during execution of tphot_dance routine."
-        print "Aborting."
+        print("ERROR during execution of tphot_dance routine.")
+        print("Aborting.")
         sys.exit()
 
            
