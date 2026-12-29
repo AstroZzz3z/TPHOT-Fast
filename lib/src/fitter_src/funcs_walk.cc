@@ -743,7 +743,7 @@ void Funcs::walkGrid_coo(char *SexFile, char *TemplateDir,
 	  else
 	    {YMAX+=1;}
 	}      
-      cout<<"Cell boundaries (ID"<< DataInt[k][1] << " ): X "<<XMIN+1<<" "<<XMAX+1<<", Y  "<<YMIN+1<<" "<<YMAX+1<<endl;
+      cout<<"Cell boundaries (ID"<< DataInt[i][1] << " ): X "<<XMIN+1<<" "<<XMAX+1<<", Y  "<<YMIN+1<<" "<<YMAX+1<<endl;
       coo_fix=0;
       float fac_cell=0.5;
       //if (((XMAX-XMIN)>fac_cell*(XMAXP-XMINP)) && ((YMAX-YMIN)>fac_cell*(YMAXP-YMINP)))
@@ -897,11 +897,16 @@ void Funcs::walkGrid_coo(char *SexFile, char *TemplateDir,
 	drX=XMAX-XMIN+1;
 	drY=YMAX-YMIN+1;
 
-	buildlinearsystem(A,B,pixels,pixels_rms,
+	const int build_status = buildlinearsystem(A,B,pixels,pixels_rms,
 			  LoResFits,WeightFits,TemplateDir,fit_to_bg,
 			  Width, Height, ThresholdFactor,
 			  drX,drY,XMIN,YMIN,
 			  Catalog,crowdsize,use_cellmask,GRIDCOUNT);
+	if (build_status) {
+	  cerr << "Could not build the linear system for cell " << GRIDCOUNT << endl;
+	  *status = build_status;
+	  return;
+	}
 
 	/*for (k=1;k<=crowdsize;k++) {
 	  for (j=1;j<=crowdsize;j++) {
@@ -1837,12 +1842,17 @@ void Funcs::walkGrid(char *SexFile, char *TemplateDir,
 		    A = dmatrix(1, (long)crowdsize+fit_to_bg, 1, (long)crowdsize+fit_to_bg);
 		    B = dvector(1, (long)crowdsize+fit_to_bg);
 
-		    buildlinearsystem(A,B,pixels,pixels_rms,
+		    const int build_status = buildlinearsystem(A,B,pixels,pixels_rms,
 				      LoResFits,WeightFits,TemplateDir,fit_to_bg,
 				      Width, Height, ThresholdFactor,
 				      newcell.Xdim(),newcell.Ydim(),
 				      newcell.Lx(),newcell.Ly(),
 				      Catalog,crowdsize,use_cellmask,GRIDCOUNT);
+		    if (build_status) {
+		      cerr << "Could not build the linear system for cell " << GRIDCOUNT << endl;
+		      *status = build_status;
+		      return;
+		    }
 		    cout<<"crowdsize "<<crowdsize<<endl;
 		    dof = new Par(crowdsize+fit_to_bg); 
 		    for (j=1;j<=crowdsize+fit_to_bg;j++){
@@ -2278,12 +2288,13 @@ int buildlinearsystem(double **a, double *b,
   fitsfile *fptr3, *fptr4;
   const double *pixels_th1 = NULL, *pixels_th2 = NULL;
   std::vector<double> template_scratch1, template_scratch2;
-  int *Mask;
+  std::vector<unsigned char> Mask(CellXdim * CellYdim, 0);
+  bool has_fit_pixels = false;
   long fpixel[2] = {1,1};
   catalogstruct *pCatalog1, *pCatalog2;
   char modname[BUFFERSIZE];
   long naxes[2] = {1,1};
-  int bitpix, naxis, rows1, columns1, rows2, columns2, area, cccc=0;
+  int bitpix, naxis, rows1, columns1, rows2, columns2, area;
   double sigma2,temp1,temp2,temp3;
   double check1, check2, check3;
   double Threshold1, Threshold2, maxv;
@@ -2296,10 +2307,7 @@ int buildlinearsystem(double **a, double *b,
     prepare_matrix_pair_cache(indir, pixels_rms, Width, Height);
   }
 
-  QMALLOC(Mask, int, CellXdim*CellYdim);
   if (usemask) {
-    // Mask out bad pixels
-    for (i=0;i<CellXdim*CellYdim;i++) Mask[i]=0;
     pCatalog1 = Catalog;
     for (i = 1; i <= NumSources; i++) {
       // Read thumbnail limits 
@@ -2312,21 +2320,29 @@ int buildlinearsystem(double **a, double *b,
 	  for (ii=0;ii<columns1;ii++){
 	    if (pixels_th1[jj*columns1+ii]>TOL){
 	      //Find corresponding pixel in cell
-	      Mask[(ymin1-CellYl+jj)*CellXdim+(xmin1-CellXl+ii)]+=1;	      
-	      cccc+=1;
+	      Mask[(ymin1-CellYl+jj)*CellXdim+(xmin1-CellXl+ii)] = 1;
+	      has_fit_pixels = true;
 	    }}}
       }
       if (i<NumSources) pCatalog1++;
     }
   }
   else {
-    for (ii=0;ii<CellXdim;i++)
-      for (jj=0;jj<CellYdim;jj++) {
-	if (pixels[(jj+CellYl)*Width+(ii+CellXl)]>TOL){
-	  Mask[jj*CellXdim+ii]=1;
-	  cccc+=1;
-	}
+    // Cell bounds can extend beyond the science image at its top or right edge.
+    // Select observed pixels independently of the sign of their measured flux.
+    for (long y = MAX(0L, CellYl); y < MIN(Height, CellYl + CellYdim); ++y) {
+      for (long x = MAX(0L, CellXl); x < MIN(Width, CellXl + CellXdim); ++x) {
+        const long p = y * Width + x;
+        const double rms = pixels_rms[p];
+        const double variance = rms * rms;
+        // fitter.cc uses MAX_FLOAT for entries with zero input weight.
+        if (std::isfinite(pixels[p]) && rms > 0.0 && rms != MAX_FLOAT &&
+            std::isfinite(variance) && variance > 0.0) {
+          Mask[(y - CellYl) * CellXdim + (x - CellXl)] = 1;
+          has_fit_pixels = true;
+        }
       }
+    }
   }
 
   /*
@@ -2337,12 +2353,10 @@ int buildlinearsystem(double **a, double *b,
     printf("\n");}
   */
 
-  if (!cccc) {
-#ifdef DEBUG
-    cout << "No good pixel found, returning" << endl;
-#endif
-    return(1);
-  }  
+  if (!has_fit_pixels) {
+    cerr << "No usable fit pixels in cell " << gridcount << endl;
+    return status ? status : EXIT_FAILURE;
+  }
 
   // Begin real Matrix construction  
   pCatalog1 = Catalog;
@@ -2724,8 +2738,6 @@ int buildlinearsystem(double **a, double *b,
     printf("   %g\n",b[i]);pCatalog1++;}
   printf("Finished constructing matrices\n");*/
   
-  QFREE(Mask);
-
   if (status) fits_report_error(stderr, status); /* print any error message */
 
   return(status);
